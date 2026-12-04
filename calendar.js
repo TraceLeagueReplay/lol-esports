@@ -52,21 +52,43 @@ function keep(qs, d, t){
   Object.keys(cache).forEach(function(k){ if (Date.now() - cache[k].t > 7 * 86400000) delete cache[k]; });
   cache[qs] = {t: t || Date.now(), d: d}; lsSet("cal.c", cache);
 }
-/* ask the shared copy, then the wiki; the wiki's answer is shared for the next people */
+/* the wiki can be very slow: never wait more than 20 s for it */
+function wikiTimed(qs){
+  return Promise.race([fromWiki(qs), new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("Leaguepedia ne répond pas")); }, 20000); })]);
+}
+/* ask the shared copy, then the wiki; the wiki's answer is shared for the next people.
+   A shared copy that is too old is still shown right away: the wiki is asked behind the scenes
+   (by one person at a time, « r » = someone is already asking) and the page is redrawn when the new answer comes. */
+var bgw = {};
 function fetchFresh(qs, ttl, produce){
   var key = "calcache/" + qhash(qs);
-  produce = produce || function(){ return fromWiki(qs); };
+  produce = produce || function(){ return wikiTimed(qs); };
   return fsReady().then(function(F){
     var get = F ? F.getDoc(F.doc(F.db, key)).then(function(s){ var v = s.exists() ? s.data() : null; return v && v.q === qs ? v : null; }).catch(function(){ return null; }) : Promise.resolve(null);
     return get.then(function(v){
-      if (v && Date.now() - v.t < ttl * 60000) { var d = JSON.parse(v.d); keep(qs, d, v.t); return d; }
-      return produce().then(function(d){
+      var ask = function(){ return produce().then(function(d){
         keep(qs, d);
         if (F) F.setDoc(F.doc(F.db, key), {q: qs, d: JSON.stringify(d), t: Date.now()}).catch(function(){});
         return d;
-      }, function(err){ if (v) { var d = JSON.parse(v.d); keep(qs, d, v.t); return d; } throw err; });
+      }); };
+      if (v && Date.now() - v.t < ttl * 60000) { var d = JSON.parse(v.d); keep(qs, d, v.t); return d; }
+      if (v) {
+        var old = JSON.parse(v.d); keep(qs, old, v.t);
+        if (!bgw[qs] && !(v.r && Date.now() - v.r < 90000)) {
+          bgw[qs] = 1;
+          if (F) F.setDoc(F.doc(F.db, key), {r: Date.now()}, {merge: true}).catch(function(){});
+          ask().then(function(d){ delete bgw[qs]; if (JSON.stringify(d) !== v.d) { clearTimeout(bgT); bgT = setTimeout(reload, 300); } }, function(){ delete bgw[qs]; });
+        }
+        return old;
+      }
+      return ask();
     });
   });
+}
+/* a tournament over for more than 3 days doesn't change any more: keep its answers a week */
+function ttlFor(op, base){
+  var T = (data.tours || []).filter(function(t){ return t.OverviewPage === op; })[0], f = T && day(T.Date);
+  return f && f.getTime() < Date.now() - 3 * 86400000 ? 7 * 1440 : base;
 }
 var bg = {}, bgT = null;
 function cargo(p, ttl){
@@ -112,7 +134,7 @@ function nextTour(k){ var now = new Date(); return toursOf(k).filter(function(t)
 function getMatches(op){
   if (data.matches[op]) return Promise.resolve(data.matches[op]);
   return load(cargo({tables: "MatchSchedule", fields: "Team1,Team2,Team1Score,Team2Score,Winner,DateTime_UTC,BestOf,Tab,FF,OverviewPage",
-    where: "OverviewPage=" + sq(op), order_by: "DateTime_UTC", limit: "500"}, 5)).then(function(rows){ data.matches[op] = rows; return rows; });
+    where: "OverviewPage=" + sq(op), order_by: "DateTime_UTC", limit: "500"}, ttlFor(op, 5))).then(function(rows){ data.matches[op] = rows; return rows; });
 }
 /* the regular season a playoffs stage comes from (same league, same split, started before, has « Playoffs » removed from the name) */
 function seasonOf(op){
@@ -125,12 +147,12 @@ function seasonOf(op){
 function getStandings(op){
   if (data.standings[op]) return Promise.resolve(data.standings[op]);
   return load(cargo({tables: "Standings", fields: "Team,Place,WinSeries,LossSeries,WinGames,LossGames,Streak,StreakDirection",
-    where: "OverviewPage=" + sq(op), order_by: "Place", limit: "60"}, 10)).then(function(rows){
+    where: "OverviewPage=" + sq(op), order_by: "Place", limit: "60"}, ttlFor(op, 10))).then(function(rows){
       rows.sort(function(a, b){ return (+a.Place || 99) - (+b.Place || 99); });
       /* the same place twice: the stage is played in groups (LCK Legend / Rise…): ask which team is in which group */
       var seen = {}, dup = rows.some(function(r){ if (seen[r.Place]) return true; seen[r.Place] = 1; return false; });
       if (!dup) { data.standings[op] = rows; return rows; }
-      return cargo({tables: "TournamentGroups", fields: "GroupName,Team", where: "OverviewPage=" + sq(op), limit: "80"}, 60).then(function(gs){
+      return cargo({tables: "TournamentGroups", fields: "GroupName,Team", where: "OverviewPage=" + sq(op), limit: "80"}, ttlFor(op, 60)).then(function(gs){
         var g = {}; gs.forEach(function(x){ g[x.Team] = x.GroupName; });
         rows.forEach(function(r){ r.group = g[r.Team] || ""; });
         data.standings[op] = rows; return rows;
