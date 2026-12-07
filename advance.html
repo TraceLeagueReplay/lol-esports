@@ -1,0 +1,516 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Escarmouche</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Saira+Condensed:wght@600;700&display=swap">
+<style>
+/* Escarmouche: a small tactics game in the spirit of Advance Wars, with League of Legends chibis as pieces.
+   Prototype: one map, six kinds of units, two players on the same screen. */
+:root{
+  --blue:#3b82f6; --blue-d:#1d4fb0; --red:#ef4444; --red-d:#a3201f;
+  --bg:#0b0f17; --panel:#131a26; --panel-2:#1a2332; --line:#26324a; --fg:#e8ebf2; --muted:#9aa4b7; --gold:#c8aa6e;
+  --f-display:"Saira Condensed","Arial Narrow",system-ui,sans-serif; --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --S:64px; --ease:cubic-bezier(.22,1,.36,1); --spring:cubic-bezier(.2,1.4,.4,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1b2740 0%,var(--bg) 60%) fixed;color:var(--fg);font:15px/1.4 var(--f-body)}
+button{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 40px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+h1{font:700 34px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;margin:0;background:linear-gradient(90deg,#c8aa6e,#f0e6d2,#c8aa6e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:13px}
+.turn{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tbadge{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font:700 17px var(--f-display);letter-spacing:.06em;text-transform:uppercase;transition:box-shadow .4s var(--ease)}
+.tbadge i{width:14px;height:14px;border-radius:50%;background:var(--tc);box-shadow:0 0 12px var(--tc)}
+.tbadge.t0{--tc:var(--blue)} .tbadge.t1{--tc:var(--red)}
+.tbadge{box-shadow:0 0 0 1px color-mix(in srgb,var(--tc) 40%,transparent),0 0 22px color-mix(in srgb,var(--tc) 25%,transparent)}
+.btn{cursor:pointer;border:1px solid var(--line);background:var(--panel-2);padding:8px 16px;border-radius:10px;font-weight:600;transition:transform .15s var(--ease),background .2s}
+.btn:hover{background:#223049}.btn:active{transform:scale(.97)}
+.btn.gold{background:linear-gradient(180deg,#d9bd84,#b8955a);color:#141a25;border-color:#b8955a}
+.btn.gold:hover{filter:brightness(1.08)}
+.counts{display:flex;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.tbadge,.btn{white-space:nowrap}
+.counts b{font-weight:700}.counts .c0 b{color:var(--blue)}.counts .c1 b{color:var(--red)}
+
+/* ---------- board ---------- */
+.stage{position:relative;margin:0 auto;padding:18px 0 34px;display:flex;justify-content:center;overflow:hidden}
+.scaler{transform-origin:top center}
+.board{position:relative;width:calc(var(--S) * 14);height:calc(var(--S) * 9);border-radius:14px;
+  box-shadow:0 0 0 3px #2a2216,0 0 0 6px #5a4528,0 14px 0 6px #3b2d19,0 26px 40px 6px rgba(0,0,0,.6)}
+.tiles,.marks,.units,.fx{position:absolute;inset:0}
+.tiles{border-radius:12px;overflow:hidden;z-index:0}
+.marks{z-index:1}.units{z-index:2}
+.tile{position:absolute;width:var(--S);height:var(--S)}
+.marks{pointer-events:none}
+.units{pointer-events:none}
+.fx{pointer-events:none;z-index:500}
+.hit{position:absolute;inset:0;z-index:600;cursor:pointer}
+
+/* terrain */
+.g{background:
+  radial-gradient(circle at 20% 30%,rgba(255,255,255,.07) 0 2px,transparent 3px),
+  radial-gradient(circle at 70% 65%,rgba(0,0,0,.06) 0 2px,transparent 3px),
+  linear-gradient(160deg,#8cc063,#6fa84b)}
+.g.alt{filter:brightness(.96) saturate(1.05)}
+.road{background:
+  radial-gradient(circle at 30% 40%,rgba(120,90,50,.25) 0 1.5px,transparent 2.5px),
+  radial-gradient(circle at 75% 70%,rgba(120,90,50,.2) 0 1.5px,transparent 2.5px),
+  linear-gradient(160deg,#e3cf9e,#cfb57c)}
+.water{background:linear-gradient(160deg,#4aa3d8,#2a74b8);overflow:hidden}
+.water::before{content:"";position:absolute;inset:-50%;background:repeating-linear-gradient(170deg,transparent 0 9px,rgba(255,255,255,.18) 9px 11px,transparent 11px 22px);animation:waves 6s linear infinite}
+@keyframes waves{to{transform:translate(22px,8px)}}
+.shore-l{box-shadow:inset 5px 0 0 rgba(233,221,170,.75)}.shore-r{box-shadow:inset -5px 0 0 rgba(233,221,170,.75)}
+.deco{position:absolute;pointer-events:none}
+.tile .deco svg{display:block;overflow:visible}
+
+/* highlights */
+.mark{position:absolute;width:var(--S);height:var(--S);border-radius:6px}
+.mark.mv{background:rgba(120,190,255,.34);box-shadow:inset 0 0 0 2px rgba(190,225,255,.75);animation:mvin .25s var(--ease) both}
+.mark.atk{background:rgba(255,80,80,.35);box-shadow:inset 0 0 0 2px rgba(255,170,170,.85);animation:mvin .25s var(--ease) both}
+.mark.heal{background:rgba(90,230,140,.32);box-shadow:inset 0 0 0 2px rgba(170,255,200,.85);animation:mvin .25s var(--ease) both}
+.mark.path{background:none;box-shadow:none}
+.mark.path::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.9)}
+.mark.cur{background:none;box-shadow:none;border-radius:0;animation:none}
+.mark.cur::before,.mark.cur::after{content:"";position:absolute;inset:3px;border:3px solid #ffe08a;border-radius:6px;clip-path:polygon(0 0,30% 0,30% 8%,8% 8%,8% 30%,0 30%,0 70%,8% 70%,8% 92%,30% 92%,30% 100%,70% 100%,70% 92%,92% 92%,92% 70%,100% 70%,100% 30%,92% 30%,92% 8%,70% 8%,70% 0,100% 0,100% 100%,0 100%);animation:curp 1.2s ease-in-out infinite}
+.mark.cur::after{display:none}
+@keyframes curp{50%{inset:0}}
+@keyframes mvin{from{opacity:0;transform:scale(.8)}}
+
+/* ---------- pieces: chibi standees on a base ---------- */
+.unit{position:absolute;width:var(--S);height:var(--S);will-change:transform}
+.unit .shadow{position:absolute;left:50%;bottom:5px;width:44px;height:12px;margin-left:-22px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(2px)}
+.unit .lift{position:absolute;inset:0}
+.unit .bob{position:absolute;inset:0;animation:bob 2.4s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.unit .base{position:absolute;left:50%;bottom:6px;width:46px;height:14px;margin-left:-23px;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,var(--tl),var(--tc) 60%,var(--td));box-shadow:0 3px 0 var(--td),0 4px 6px rgba(0,0,0,.4)}
+.unit .fig{position:absolute;left:50%;bottom:13px;width:46px;height:58px;margin-left:-23px;border-radius:23px 23px 7px 7px;overflow:hidden;background:#222;
+  border:3px solid var(--tc);box-shadow:0 0 0 1.5px rgba(255,255,255,.75) inset,0 4px 10px rgba(0,0,0,.45);transform-origin:50% 100%}
+.unit .fig img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block;transform:scale(1.35);transform-origin:50% 35%}
+.unit .fig .ini{position:absolute;inset:0;display:grid;place-items:center;font:700 22px var(--f-display);color:#fff}
+.unit .fig::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.28),transparent 40%);pointer-events:none}
+.unit .cls{position:absolute;left:3px;bottom:52px;width:20px;height:20px;border-radius:50%;background:var(--td);border:2px solid #fff;display:grid;place-items:center;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.unit .cls svg{width:12px;height:12px;fill:#fff}
+.unit .hp{position:absolute;right:2px;bottom:4px;min-width:20px;height:20px;padding:0 4px;border-radius:7px;background:#10141c;border:2px solid var(--tc);font:700 13px/16px var(--f-display);text-align:center;color:#fff;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.t0{--tc:var(--blue);--td:var(--blue-d);--tl:#93c0ff}
+.t1{--tc:var(--red);--td:var(--red-d);--tl:#ffaaaa}
+.unit.done .fig,.unit.done .base{filter:grayscale(.75) brightness(.7)}
+.unit.done .bob{animation:none}
+.unit.sel .bob{animation:bobsel .9s ease-in-out infinite}
+.unit.sel .fig{box-shadow:0 0 0 1.5px rgba(255,255,255,.75) inset,0 0 0 3px #ffe08a,0 0 18px 4px rgba(255,224,138,.6)}
+@keyframes bobsel{50%{transform:translateY(-6px)}}
+.unit.hurt .fig{animation:hurt .42s ease-out}
+@keyframes hurt{0%{filter:brightness(3.2) saturate(0)}20%{transform:translateX(-5px) rotate(-4deg)}40%{transform:translateX(5px) rotate(3deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}100%{filter:none;transform:none}}
+.unit.dying .lift{animation:die .7s ease-in forwards}
+@keyframes die{0%{transform:none}30%{transform:translateY(-10px) rotate(-8deg)}100%{transform:translateY(8px) rotate(80deg) scale(.6);opacity:0}}
+
+/* effects */
+.dmg{position:absolute;font:800 24px var(--f-display);color:#fff;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.6);transform:translate(-50%,-50%);animation:dmg 1s var(--ease) forwards;white-space:nowrap}
+.dmg.heal{color:#7dffae}
+@keyframes dmg{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}20%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+.puff{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:rgba(235,235,245,.9);animation:puff .7s ease-out forwards}
+@keyframes puff{to{transform:translate(var(--dx),var(--dy)) scale(2.2);opacity:0}}
+.spark{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:#7dffae;box-shadow:0 0 8px #7dffae;animation:spark .9s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),-40px);opacity:0}}
+.shot{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff;box-shadow:0 0 10px 4px var(--sc)}
+
+/* action menu */
+.menu{position:absolute;z-index:700;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;background:rgba(16,21,32,.96);border:1px solid #3a4866;box-shadow:0 12px 30px rgba(0,0,0,.55);animation:menuin .2s var(--ease)}
+@keyframes menuin{from{opacity:0;transform:translateY(6px) scale(.95)}}
+.menu button{cursor:pointer;text-align:left;border:0;background:transparent;padding:7px 14px;border-radius:8px;font-weight:600;white-space:nowrap}
+.menu button:hover{background:#26324a}
+.menu button.main{background:#2b3a58}
+.menu small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+
+/* forecast while aiming */
+.fc{position:absolute;z-index:690;pointer-events:none;padding:6px 10px;border-radius:10px;background:rgba(16,21,32,.95);border:1px solid #4b5a7a;font-size:13px;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.fc b{font:700 18px var(--f-display)}
+
+/* turn banner */
+.banner{position:fixed;left:0;right:0;top:38%;z-index:900;pointer-events:none;display:flex;justify-content:center}
+.banner div{padding:14px 60px;font:700 44px/1 var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,transparent,var(--tc) 18%,var(--tc) 82%,transparent);text-shadow:0 3px 0 rgba(0,0,0,.35);animation:banner 1.5s var(--ease) forwards}
+.banner small{display:block;font:600 15px var(--f-body);letter-spacing:.06em;opacity:.9;text-align:center;margin-top:4px}
+@keyframes banner{0%{transform:translateX(-60vw);opacity:0}22%{transform:none;opacity:1}78%{transform:none;opacity:1}100%{transform:translateX(60vw);opacity:0}}
+
+/* info panel */
+.info{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-top:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:96px}
+.card h3{margin:0 0 6px;font:700 14px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.card .row{display:flex;gap:10px;align-items:center}
+.card .stars{color:#ffd66b;letter-spacing:2px}
+.card .muted{color:var(--muted);font-size:13px}
+.ucard img{width:56px;height:56px;border-radius:12px;object-fit:cover;object-position:50% 28%;border:2px solid var(--tc)}
+.ucard .st{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.ucard .st b{color:var(--fg)}
+.help{margin-top:12px;color:var(--muted);font-size:13px}
+.help kbd{background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
+
+/* end */
+.endov{position:fixed;inset:0;z-index:950;display:grid;place-items:center;background:rgba(5,8,14,.7);animation:fade .4s ease}
+@keyframes fade{from{opacity:0}}
+.endov .box{text-align:center;padding:30px 44px;border-radius:18px;background:linear-gradient(180deg,#1a2234,#0e131d);border:2px solid var(--tc);box-shadow:0 0 60px color-mix(in srgb,var(--tc) 45%,transparent);animation:menuin .5s var(--spring)}
+.endov h2{margin:0;font:700 52px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--tc)}
+.endov p{color:var(--muted)}
+@media (max-width:760px){.info{grid-template-columns:1fr}h1{font-size:28px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+</style></head><body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>Escarmouche</h1><div class="sub">Prototype · deux joueurs sur le même écran</div></div>
+    <div class="turn">
+      <div class="counts" id="counts"></div>
+      <div class="tbadge t0" id="tbadge"><i></i><span id="tlabel">Bleu · tour 1</span></div>
+      <button class="btn gold" id="endturn" type="button">Fin du tour</button>
+    </div>
+  </header>
+  <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="board" id="board">
+    <div class="tiles" id="tiles"></div><div class="marks" id="marks"></div><div class="units" id="units"></div><div class="fx" id="fx"></div><div class="hit" id="hit"></div>
+  </div></div></div>
+  <div class="info">
+    <div class="card" id="tcard"><h3>Terrain</h3><div class="muted">Survole une case.</div></div>
+    <div class="card ucard" id="ucard"><h3>Unité</h3><div class="muted">Clique une de tes unités pour la déplacer.</div></div>
+  </div>
+  <p class="help">Clique une unité de ton équipe, puis une case bleue pour la déplacer, puis choisis une action. <kbd>Échap</kbd> ou clic droit pour annuler. Le mage ne peut pas bouger et tirer le même tour. Les tourelles et le Nexus soignent tes unités de 2 PV au début de ton tour.</p>
+</div>
+<script>
+(function(){
+"use strict";
+var S = 64, W = 14, H = 9;
+
+/* ---------- map ---------- */
+/* . plaine · f forêt · m montagne · h hautes herbes · w rivière · r route · b pont · T/t tourelle bleue/rouge · N/n Nexus bleu/rouge.
+   The second half is the first one turned around (same map for both sides). */
+var TOP = [
+  "mmf.Thww......",
+  ".Nr..fww..h.f.",
+  ".rrrrrbbrrr...",
+  "T.f..hww.m..f.",
+  "..m.f.ww.f.m.."
+];
+var MAP = TOP.slice();
+for (var r = 3; r >= 0; r--) MAP.push(TOP[r].split("").reverse().map(function(c){ return c === "T" ? "t" : c === "N" ? "n" : c; }).join(""));
+var TER = {
+  ".": {n: "Plaine", def: 1, cost: {foot: 1, heavy: 1, agile: 1}},
+  "f": {n: "Forêt", def: 2, cost: {foot: 2, heavy: 2, agile: 1}},
+  "m": {n: "Montagne", def: 4, cost: {foot: 3, heavy: 99, agile: 2}},
+  "h": {n: "Hautes herbes", def: 2, cost: {foot: 1, heavy: 1, agile: 1}},
+  "w": {n: "Rivière", def: 0, cost: {foot: 99, heavy: 99, agile: 99}},
+  "r": {n: "Route", def: 0, cost: {foot: 1, heavy: 1, agile: 1}},
+  "b": {n: "Pont", def: 0, cost: {foot: 1, heavy: 1, agile: 1}},
+  "T": {n: "Tourelle", def: 3, cost: {foot: 1, heavy: 1, agile: 1}, team: 0, heal: 1},
+  "t": {n: "Tourelle", def: 3, cost: {foot: 1, heavy: 1, agile: 1}, team: 1, heal: 1},
+  "N": {n: "Nexus", def: 4, cost: {foot: 1, heavy: 1, agile: 1}, team: 0, heal: 1},
+  "n": {n: "Nexus", def: 4, cost: {foot: 1, heavy: 1, agile: 1}, team: 1, heal: 1}
+};
+function ter(x, y){ return TER[MAP[y][x]]; }
+
+/* ---------- units ---------- */
+var KIND = {
+  fig: {n: "Combattant", mv: 4, cls: "foot", rng: [1, 1], desc: "Solide au corps à corps, bon contre les mages et les tireurs."},
+  tank: {n: "Tank", mv: 3, cls: "heavy", rng: [1, 1], desc: "Lent, encaisse énormément. Ne passe pas les montagnes."},
+  adc: {n: "Tireur", mv: 4, cls: "foot", rng: [1, 2], desc: "Tire à 1 ou 2 cases. Fragile au contact."},
+  mage: {n: "Mage", mv: 3, cls: "foot", rng: [2, 3], ind: 1, desc: "Frappe à 2 ou 3 cases. Ne peut pas bouger et tirer le même tour, ni riposter."},
+  ass: {n: "Assassin", mv: 5, cls: "agile", rng: [1, 1], desc: "Très mobile, traverse les forêts. Ravage les tireurs et les mages."},
+  sup: {n: "Soutien", mv: 4, cls: "foot", rng: null, heal: 1, desc: "N’attaque pas. Soigne un allié voisin de 3 PV."}
+};
+/* base damage (%, full health, on a road) */
+var DMG = {
+  fig:  {fig: 55, tank: 22, adc: 65, mage: 70, ass: 60, sup: 75},
+  tank: {fig: 40, tank: 30, adc: 45, mage: 50, ass: 35, sup: 55},
+  adc:  {fig: 60, tank: 22, adc: 50, mage: 70, ass: 65, sup: 75},
+  mage: {fig: 65, tank: 45, adc: 70, mage: 55, ass: 70, sup: 75},
+  ass:  {fig: 45, tank: 12, adc: 80, mage: 85, ass: 50, sup: 85}
+};
+var CHAMP = [
+  {fig: "Sett", tank: "Malphite", adc: "Jinx", mage: "Lux", ass: "Zed", sup: "Soraka"},
+  {fig: "Riven", tank: "Galio", adc: "Caitlyn", mage: "Annie", ass: "Akali", sup: "Lulu"}
+];
+var ICON = {   /* class marks (simple shapes) */
+  fig: '<svg viewBox="0 0 12 12"><path d="M2 10 9 3l1-2-2 1-7 7zM7 9l2 2 1-1-2-2z"/></svg>',
+  tank: '<svg viewBox="0 0 12 12"><path d="M6 1 11 3v3c0 3-2 4.5-5 5.5C3 10.5 1 9 1 6V3z"/></svg>',
+  adc: '<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="6" cy="6" r="1.6"/></svg>',
+  mage: '<svg viewBox="0 0 12 12"><path d="M6 0 7.5 4.5 12 6 7.5 7.5 6 12 4.5 7.5 0 6l4.5-1.5z"/></svg>',
+  ass: '<svg viewBox="0 0 12 12"><path d="M1 11 11 1 9.5 5 6 6.5 5 9.5z"/></svg>',
+  sup: '<svg viewBox="0 0 12 12"><path d="M4.5 1h3v3.5H11v3H7.5V11h-3V7.5H1v-3h3.5z"/></svg>'
+};
+function img(name){ var f = "Chibi_" + name + "_Base_Tier_1.png"; return "https://wiki.leagueoflegends.com/en-us/images/thumb/" + f + "/200px-" + f; }
+
+var START = [["fig", 2, 1], ["tank", 2, 2], ["adc", 1, 3], ["mage", 3, 1], ["ass", 3, 3], ["sup", 0, 2]];
+var units = [], uid = 0, turn = 0, day = 1, sel = null, phase = "idle", busy = false;
+START.forEach(function(s){
+  units.push({id: ++uid, k: s[0], t: 0, x: s[1], y: s[2], hp: 100, done: false});
+  units.push({id: ++uid, k: s[0], t: 1, x: W - 1 - s[1], y: H - 1 - s[2], hp: 100, done: false});
+});
+function at(x, y){ for (var i = 0; i < units.length; i++) if (units[i].x === x && units[i].y === y && units[i].hp > 0) return units[i]; return null; }
+function hp10(u){ return Math.max(0, Math.ceil(u.hp / 10)); }
+
+/* ---------- drawing the board (generic scenery drawn here) ---------- */
+var $ = function(id){ return document.getElementById(id); };
+function pine(x, y, s, c){ return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><rect x="-2" y="-2" width="4" height="8" fill="#6b4a2b"/><path d="M0-30 12-8H-12z" fill="' + c + '"/><path d="M0-22 14-2H-14z" fill="' + c + '" opacity=".92"/><path d="M0-30 12-8H6L0-20z" fill="#fff" opacity=".12"/></g>'; }
+function bush(x, y, s){ return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><circle cx="-6" cy="0" r="7" fill="#3f8a3a"/><circle cx="5" cy="-2" r="8" fill="#4d9c44"/><circle cx="0" cy="-8" r="7" fill="#5aae4e"/><circle cx="-2" cy="-10" r="2.5" fill="#fff" opacity=".18"/></g>'; }
+function decoSVG(c, x, y){
+  var s = S, h = '';
+  if (c === "f") h = '<svg width="' + s + '" height="' + (s + 22) + '" style="left:0;top:-22px">' + pine(18, 48, 1, "#2f7d3b") + pine(44, 44, 1.1, "#3a8f45") + pine(30, 70, 1.05, "#2a7034") + '</svg>';
+  else if (c === "m") h = '<svg width="' + s + '" height="' + (s + 24) + '" style="left:0;top:-24px"><path d="M4 84 26 26 46 84z" fill="#8a8478"/><path d="M26 26 46 84H30z" fill="#6e695f"/><path d="M26 26 19 44l5-3 3 4 4-5z" fill="#f4f6fa"/><path d="M24 86 44 40 62 86z" fill="#9c968a"/><path d="M44 40 62 86H48z" fill="#7a746a"/><path d="M44 40 38 54l4-2 3 3 3-4z" fill="#f4f6fa"/></svg>';
+  else if (c === "h") { var g = ''; for (var i = 0; i < 9; i++) { var bx = 6 + (i * 7) % 54, by = 52 + (i % 3) * 5; g += '<path d="M' + bx + ' ' + by + 'q' + (i % 2 ? 3 : -3) + ' -18 ' + (i % 2 ? 8 : -6) + ' -26q-2 14 2 26z" fill="' + (i % 2 ? "#3f9a4a" : "#2f8040") + '"/>'; } h = '<svg width="' + s + '" height="' + s + '" style="left:0;top:0">' + g + '</svg>'; }
+  else if (c === "b") h = '<svg width="' + s + '" height="' + s + '" style="left:0;top:0"><rect x="0" y="12" width="64" height="40" fill="#9a6b3c"/>' + [0, 1, 2, 3, 4, 5, 6, 7].map(function(i){ return '<rect x="' + (i * 8 + .5) + '" y="12" width="7" height="40" fill="' + (i % 2 ? "#b07d48" : "#a77443") + '"/>'; }).join("") + '<rect x="0" y="9" width="64" height="5" fill="#6b4a2b"/><rect x="0" y="50" width="64" height="5" fill="#6b4a2b"/></svg>';
+  else if (c === "T" || c === "t") { var col = c === "T" ? ["#3b82f6", "#bcd6ff"] : ["#ef4444", "#ffc2c2"]; h = '<svg width="' + s + '" height="' + (s + 30) + '" style="left:0;top:-30px"><ellipse cx="32" cy="84" rx="22" ry="7" fill="rgba(0,0,0,.25)"/><path d="M16 84V48h32v36z" fill="#8b8f99"/><path d="M40 48h8v36h-8z" fill="#6d717b"/><path d="M12 48h40l-4-8H16z" fill="#a4a8b2"/><path d="M24 40 32 8l8 32z" fill="' + col[0] + '"/><path d="M32 8l8 32h-8z" fill="rgba(0,0,0,.2)"/><path d="M32 8 28 26l4-3z" fill="' + col[1] + '"/><circle cx="32" cy="24" r="14" fill="' + col[0] + '" opacity=".18"><animate attributeName="r" values="12;16;12" dur="2.4s" repeatCount="indefinite"/></circle></svg>'; }
+  else if (c === "N" || c === "n") { var cn = c === "N" ? ["#3b82f6", "#bcd6ff", "#1d4fb0"] : ["#ef4444", "#ffc2c2", "#a3201f"]; h = '<svg width="' + s + '" height="' + (s + 34) + '" style="left:0;top:-34px"><ellipse cx="32" cy="88" rx="28" ry="9" fill="rgba(0,0,0,.25)"/><path d="M8 88 14 70h36l6 18z" fill="#a4a8b2"/><path d="M14 70h36l-4-6H18z" fill="#c3c7cf"/><path d="M20 66 32 4l12 62z" fill="' + cn[0] + '"/><path d="M32 4l12 62H32z" fill="' + cn[2] + '"/><path d="M32 4 26 40l6-4z" fill="' + cn[1] + '"/><circle cx="32" cy="34" r="20" fill="' + cn[0] + '" opacity=".2"><animate attributeName="opacity" values=".12;.32;.12" dur="2.6s" repeatCount="indefinite"/></circle></svg>'; }
+  else if (c === "." && (x * 7 + y * 13) % 9 === 0) h = '<svg width="' + s + '" height="' + s + '" style="left:0;top:0">' + bush(46, 50, .7) + '</svg>';
+  else if (c === "." && (x * 5 + y * 3) % 11 === 0) h = '<svg width="' + s + '" height="' + s + '" style="left:0;top:0"><circle cx="14" cy="18" r="2.2" fill="#fff6a8"/><circle cx="20" cy="22" r="2" fill="#ffd1e8"/><circle cx="48" cy="44" r="2.2" fill="#fff"/></svg>';
+  return h ? '<div class="deco" style="left:0;top:0;width:100%;height:100%">' + h + '</div>' : '';
+}
+function drawTiles(){
+  var h = '';
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var c = MAP[y][x], cls = "tile ";
+    if (c === "w") cls += "water" + (x > 0 && MAP[y][x - 1] !== "w" && MAP[y][x - 1] !== "b" ? " shore-l" : "") + (x < W - 1 && MAP[y][x + 1] !== "w" && MAP[y][x + 1] !== "b" ? " shore-r" : "");
+    else if (c === "r" || c === "N" || c === "n") cls += "road";
+    else if (c === "b") cls += "water";
+    else cls += "g" + ((x + y) % 2 ? " alt" : "");
+    h += '<div class="' + cls + '" style="left:' + x * S + 'px;top:' + y * S + 'px;z-index:' + (y * 2) + '">' + decoSVG(c, x, y) + '</div>';
+  }
+  $("tiles").innerHTML = h;
+}
+
+/* ---------- pieces ---------- */
+var EL = {};
+function unitHTML(u){
+  var name = CHAMP[u.t][u.k];
+  return '<div class="shadow"></div><div class="lift"><div class="bob" style="--d:-' + (u.id * .37 % 2.4).toFixed(2) + 's"><div class="base"></div><div class="fig"><span class="ini">' + name[0] + '</span><img alt="' + name + '" src="' + img(name) + '" onerror="this.remove()"></div><div class="cls">' + ICON[u.k] + '</div></div></div><div class="hp"></div>';
+}
+function place(u){ var e = EL[u.id]; e.style.transform = "translate(" + u.x * S + "px," + u.y * S + "px)"; e.style.zIndex = 10 + u.y * 2 + 1; }
+function refreshUnit(u){
+  var e = EL[u.id]; if (!e) return;
+  e.classList.toggle("done", u.done); e.classList.toggle("sel", sel === u);
+  var hp = e.querySelector(".hp"); hp.textContent = hp10(u); hp.style.display = hp10(u) < 10 ? "" : "none";
+}
+function drawUnits(){
+  $("units").innerHTML = ""; EL = {};
+  units.forEach(function(u){ if (u.hp <= 0) return; var e = document.createElement("div"); e.className = "unit t" + u.t; e.innerHTML = unitHTML(u); $("units").appendChild(e); EL[u.id] = e; place(u); refreshUnit(u); });
+}
+function refreshAll(){ units.forEach(refreshUnit); counts(); }
+function counts(){
+  var n = [0, 0]; units.forEach(function(u){ if (u.hp > 0) n[u.t]++; });
+  $("counts").innerHTML = '<span class="c0"><b>' + n[0] + '</b> bleus</span><span class="c1"><b>' + n[1] + '</b> rouges</span>';
+  $("tbadge").className = "tbadge t" + turn; $("tlabel").textContent = (turn ? "Rouge" : "Bleu") + " · tour " + day;
+}
+
+/* ---------- movement ---------- */
+function reach(u){
+  var cls = KIND[u.k].cls, best = {}, key = function(x, y){ return x + "," + y; }, open = [{x: u.x, y: u.y, c: 0, p: null}];
+  best[key(u.x, u.y)] = open[0];
+  while (open.length) {
+    open.sort(function(a, b){ return a.c - b.c; }); var n = open.shift();
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d){
+      var x = n.x + d[0], y = n.y + d[1]; if (x < 0 || y < 0 || x >= W || y >= H) return;
+      var o = at(x, y); if (o && o.t !== u.t) return;   /* enemies block the way, allies can be crossed */
+      var c = n.c + ter(x, y).cost[cls]; if (c > KIND[u.k].mv) return;
+      var k = key(x, y); if (best[k] && best[k].c <= c) return;
+      best[k] = {x: x, y: y, c: c, p: n}; open.push(best[k]);
+    });
+  }
+  var out = {}; Object.keys(best).forEach(function(k){ var b = best[k], o = at(b.x, b.y); if (!o || o === u) out[k] = b; }); return out;
+}
+function pathTo(node){ var p = []; while (node) { p.unshift([node.x, node.y]); node = node.p; } return p; }
+function dist(a, b, c, d){ return Math.abs(a - c) + Math.abs(b - d); }
+function targetsFrom(u, x, y){
+  var R = KIND[u.k].rng; if (!R) return [];
+  return units.filter(function(o){ if (o.hp <= 0 || o.t === u.t) return false; var d = dist(x, y, o.x, o.y); return d >= R[0] && d <= R[1]; });
+}
+function healFrom(u, x, y){ return KIND[u.k].heal ? units.filter(function(o){ return o.hp > 0 && o.t === u.t && o !== u && o.hp < 100 && dist(x, y, o.x, o.y) === 1; }) : []; }
+
+/* ---------- combat (Advance Wars style: damage shrinks with the attacker's health and the defender's cover) ---------- */
+function dmgOf(a, d, luck){
+  var base = (DMG[a.k] || {})[d.k] || 0; if (!base) return 0;
+  var cover = ter(d.x, d.y).def * hp10(d);
+  return Math.max(0, Math.floor((base + luck) * (a.hp / 100) * (100 - cover) / 100));
+}
+function canCounter(d, a){ var R = KIND[d.k].rng; if (!R || KIND[d.k].ind) return false; var dd = dist(a.x, a.y, d.x, d.y); return dd >= R[0] && dd <= R[1]; }
+function forecast(a, d){
+  var lo = Math.min(d.hp, dmgOf(a, d, 0)), hi = Math.min(d.hp, dmgOf(a, d, 9)), back = null;
+  var d2 = Object.assign({}, d, {hp: d.hp - hi});
+  if (d2.hp > 0 && canCounter(d, a)) back = Math.min(a.hp, dmgOf(d2, a, 9));
+  return {lo: lo, hi: hi, back: back};
+}
+
+/* ---------- animations ---------- */
+function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function walk(u, path){
+  var e = EL[u.id], lift = e.querySelector(".lift"), i = 1;
+  return new Promise(function(res){
+    (function step(){
+      if (i >= path.length) { res(); return; }
+      var a = path[i - 1], b = path[i];
+      e.style.zIndex = 10 + Math.max(a[1], b[1]) * 2 + 1;
+      e.animate([{transform: "translate(" + a[0] * S + "px," + a[1] * S + "px)"}, {transform: "translate(" + b[0] * S + "px," + b[1] * S + "px)"}], {duration: 150, easing: "linear", fill: "forwards"});
+      lift.animate([{transform: "translateY(0)"}, {transform: "translateY(-11px)"}, {transform: "translateY(0)"}], {duration: 150, easing: "ease-out"});
+      i++; setTimeout(step, 150);
+    })();
+  }).then(function(){ e.getAnimations().forEach(function(an){ an.cancel(); }); place(u); });
+}
+function center(u){ return [u.x * S + S / 2, u.y * S + S / 2 - 18]; }
+function floatText(u, txt, cls){ var c = center(u), d = document.createElement("div"); d.className = "dmg" + (cls ? " " + cls : ""); d.textContent = txt; d.style.left = c[0] + "px"; d.style.top = (c[1] - 18) + "px"; $("fx").appendChild(d); setTimeout(function(){ d.remove(); }, 1000); }
+function lunge(a, d){
+  var lift = EL[a.id].querySelector(".lift"), dx = (d.x - a.x) * S * .32, dy = (d.y - a.y) * S * .32;
+  return lift.animate([{transform: "none"}, {transform: "translate(" + (-dx * .25) + "px," + (-dy * .25 - 4) + "px)", offset: .3}, {transform: "translate(" + dx + "px," + dy + "px)", offset: .55}, {transform: "none"}], {duration: 380, easing: "ease-in-out"}).finished;
+}
+function shoot(a, d, arc){
+  var s = center(a), t = center(d), p = document.createElement("div"); p.className = "shot"; p.style.setProperty("--sc", a.t ? "#ff6b6b" : "#6ba8ff");
+  $("fx").appendChild(p);
+  var kf = [], N = 12; for (var i = 0; i <= N; i++) { var k = i / N, x = s[0] + (t[0] - s[0]) * k, y = s[1] + (t[1] - s[1]) * k - (arc ? Math.sin(k * Math.PI) * 60 : 0); kf.push({transform: "translate(" + x + "px," + y + "px)"}); }
+  return p.animate(kf, {duration: arc ? 520 : 260, easing: "linear"}).finished.then(function(){ p.remove(); });
+}
+function hurt(u){ var e = EL[u.id]; if (!e) return; e.classList.remove("hurt"); void e.offsetWidth; e.classList.add("hurt"); }
+function puff(u){ var c = center(u); for (var i = 0; i < 10; i++) { var p = document.createElement("div"), a = i / 10 * Math.PI * 2; p.className = "puff"; p.style.left = c[0] + "px"; p.style.top = (c[1] + 18) + "px"; p.style.setProperty("--dx", Math.cos(a) * 30 + "px"); p.style.setProperty("--dy", Math.sin(a) * 18 + "px"); $("fx").appendChild(p); setTimeout(function(x){ return function(){ x.remove(); }; }(p), 700); } }
+function sparkles(u){ var c = center(u); for (var i = 0; i < 8; i++) { var p = document.createElement("div"); p.className = "spark"; p.style.left = (c[0] - 16 + Math.random() * 32) + "px"; p.style.top = (c[1] + 10 + Math.random() * 14) + "px"; p.style.setProperty("--dx", (Math.random() * 16 - 8) + "px"); p.style.animationDelay = (Math.random() * .25) + "s"; $("fx").appendChild(p); setTimeout(function(x){ return function(){ x.remove(); }; }(p), 1200); } }
+function kill(u){ var e = EL[u.id]; puff(u); e.classList.add("dying"); return wait(700).then(function(){ e.remove(); delete EL[u.id]; }); }
+function strike(a, d){
+  var dm = Math.min(d.hp, dmgOf(a, d, Math.floor(Math.random() * 10)));
+  var go = KIND[a.k].ind ? shoot(a, d, true) : dist(a.x, a.y, d.x, d.y) > 1 ? lunge(a, d).then(function(){ return shoot(a, d, false); }) : lunge(a, d);
+  return go.then(function(){ d.hp -= dm; hurt(d); floatText(d, "−" + Math.ceil(dm / 10)); refreshUnit(d); return wait(380); });
+}
+function attack(a, d){
+  return strike(a, d).then(function(){
+    if (d.hp <= 0) return kill(d);
+    if (canCounter(d, a)) return wait(120).then(function(){ return strike(d, a); }).then(function(){ if (a.hp <= 0) return kill(a); });
+  });
+}
+
+/* ---------- turn flow ---------- */
+var origin = null;
+function clearMarks(){ $("marks").innerHTML = ""; hideFc(); }
+function mark(x, y, cls){ var m = document.createElement("div"); m.className = "mark " + cls; m.style.left = x * S + "px"; m.style.top = y * S + "px"; $("marks").appendChild(m); return m; }
+var R = null;
+function select(u){
+  sel = u; phase = "move"; origin = {x: u.x, y: u.y}; R = reach(u); clearMarks();
+  Object.keys(R).forEach(function(k){ mark(R[k].x, R[k].y, "mv"); });
+  /* enemies in reach this turn */
+  var seen = {}; (KIND[u.k].ind ? [R[u.x + "," + u.y]] : Object.keys(R).map(function(k){ return R[k]; })).forEach(function(n){ targetsFrom(u, n.x, n.y).forEach(function(o){ if (!seen[o.id]) { seen[o.id] = 1; mark(o.x, o.y, "atk"); } }); });
+  refreshAll(); showUnit(u);
+}
+function deselect(){ sel = null; phase = "idle"; R = null; clearMarks(); closeMenu(); refreshAll(); }
+function closeMenu(){ var m = document.querySelector(".menu"); if (m) m.remove(); }
+function openMenu(u){
+  closeMenu(); clearMarks();
+  var moved = u.x !== origin.x || u.y !== origin.y, tg = KIND[u.k].ind && moved ? [] : targetsFrom(u, u.x, u.y), hl = healFrom(u, u.x, u.y), items = [];
+  if (tg.length) items.push(["atk", "Attaquer", tg.length + " cible" + (tg.length > 1 ? "s" : "")]);
+  if (hl.length) items.push(["heal", "Soigner", "+3 PV à un allié voisin"]);
+  items.push(["wait", "Attendre", ""]);
+  items.push(["undo", "Annuler", ""]);
+  var m = document.createElement("div"); m.className = "menu";
+  m.innerHTML = items.map(function(it, i){ return '<button type="button" data-a="' + it[0] + '"' + (i === 0 ? ' class="main"' : '') + '>' + it[1] + (it[2] ? '<small>' + it[2] + '</small>' : '') + '</button>'; }).join("");
+  var left = u.x * S + S + 6, top = u.y * S - 10; if (u.x > W - 4) left = u.x * S - 150;
+  m.style.left = left + "px"; m.style.top = Math.max(0, Math.min(top, H * S - 170)) + "px";
+  $("board").appendChild(m); phase = "menu";
+  m.addEventListener("click", function(ev){
+    var b = ev.target.closest("button"); if (!b) return; ev.stopPropagation();
+    var a = b.dataset.a; closeMenu();
+    if (a === "wait") finish(u);
+    else if (a === "undo") { u.x = origin.x; u.y = origin.y; place(u); select(u); }
+    else if (a === "atk") { phase = "aim"; tg.forEach(function(o){ mark(o.x, o.y, "atk"); }); }
+    else if (a === "heal") { phase = "heal"; hl.forEach(function(o){ mark(o.x, o.y, "heal"); }); }
+  });
+}
+function finish(u){ u.done = true; sel = null; phase = "idle"; clearMarks(); refreshAll(); checkEnd(); if (!winner && units.every(function(o){ return o.t !== turn || o.hp <= 0 || o.done; })) $("endturn").classList.add("pulse"); }
+var winner = null;
+function checkEnd(){
+  var alive = [0, 0]; units.forEach(function(u){ if (u.hp > 0) alive[u.t]++; });
+  if (alive[0] && alive[1]) return;
+  winner = alive[0] ? 0 : 1;
+  var o = document.createElement("div"); o.className = "endov t" + winner;
+  o.innerHTML = '<div class="box"><h2>' + (winner ? "Rouge" : "Bleu") + ' gagne</h2><p>Toutes les unités adverses sont tombées, au tour ' + day + '.</p><button class="btn gold" type="button">Rejouer</button></div>';
+  document.body.appendChild(o); o.querySelector("button").onclick = function(){ location.reload(); };
+}
+function banner(){
+  var b = document.createElement("div"); b.className = "banner t" + turn;
+  b.innerHTML = '<div>' + (turn ? "Rouge" : "Bleu") + '<small>tour ' + day + '</small></div>'; document.body.appendChild(b);
+  setTimeout(function(){ b.remove(); }, 1500);
+}
+function endTurn(){
+  if (busy || winner != null) return;
+  deselect(); $("endturn").classList.remove("pulse");
+  units.forEach(function(u){ u.done = false; });
+  turn = 1 - turn; if (turn === 0) day++;
+  /* own turrets and Nexus heal 2 HP at the start of the turn */
+  units.forEach(function(u){ if (u.hp > 0 && u.t === turn && u.hp < 100) { var T = ter(u.x, u.y); if (T.heal && T.team === turn) { u.hp = Math.min(100, u.hp + 20); setTimeout(function(){ sparkles(u); floatText(u, "+2", "heal"); refreshUnit(u); }, 900); } } });
+  refreshAll(); banner();
+}
+
+/* ---------- input ---------- */
+function cell(ev){
+  var r = $("board").getBoundingClientRect(), k = r.width / (W * S);
+  var x = Math.floor((ev.clientX - r.left) / k / S), y = Math.floor((ev.clientY - r.top) / k / S);
+  return x >= 0 && y >= 0 && x < W && y < H ? [x, y] : null;
+}
+$("hit").addEventListener("click", function(ev){
+  if (busy || winner != null) return;
+  var c = cell(ev); if (!c) return; var x = c[0], y = c[1], o = at(x, y);
+  if (phase === "idle" || phase === "move" && !(R && R[x + "," + y])) {
+    if (o && o.t === turn && !o.done) select(o); else { deselect(); if (o) showUnit(o); }
+    return;
+  }
+  if (phase === "move") {
+    var node = R[x + "," + y], u = sel; busy = true; clearMarks();
+    walk(u, pathTo(node)).then(function(){ u.x = x; u.y = y; place(u); busy = false; openMenu(u); });
+    return;
+  }
+  if (phase === "aim") {
+    var u2 = sel; if (!o || o.t === u2.t || targetsFrom(u2, u2.x, u2.y).indexOf(o) < 0) return;
+    busy = true; clearMarks();
+    attack(u2, o).then(function(){ busy = false; if (o.hp > 0) showUnit(o); if (u2.hp > 0) finish(u2); else { sel = null; phase = "idle"; refreshAll(); checkEnd(); } });
+    return;
+  }
+  if (phase === "heal") {
+    var u3 = sel; if (!o || healFrom(u3, u3.x, u3.y).indexOf(o) < 0) return;
+    o.hp = Math.min(100, o.hp + 30); sparkles(o); floatText(o, "+3", "heal"); refreshUnit(o); showUnit(o); finish(u3);
+  }
+});
+$("hit").addEventListener("contextmenu", function(ev){ ev.preventDefault(); cancel(); });
+document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") cancel(); });
+function cancel(){
+  if (busy) return;
+  if (phase === "aim" || phase === "heal") { openMenu(sel); return; }
+  if (phase === "menu") { closeMenu(); var u = sel; u.x = origin.x; u.y = origin.y; place(u); select(u); return; }
+  deselect();
+}
+var curM = null, fcEl = null;
+function hideFc(){ if (fcEl) { fcEl.remove(); fcEl = null; } }
+$("hit").addEventListener("mousemove", function(ev){
+  var c = cell(ev); if (!c) return;
+  if (!curM) { curM = document.createElement("div"); curM.className = "mark cur"; $("board").insertBefore(curM, $("units")); curM.style.zIndex = 1; curM.style.position = "absolute"; }
+  curM.style.left = c[0] * S + "px"; curM.style.top = c[1] * S + "px";
+  showTerrain(c[0], c[1]);
+  var o = at(c[0], c[1]); if (o && phase !== "aim") showUnit(o);
+  if (phase === "move" && sel && R) {   /* the path the unit would take */
+    [].slice.call($("marks").querySelectorAll(".path")).forEach(function(p){ p.remove(); });
+    var n = R[c[0] + "," + c[1]]; if (n) pathTo(n).slice(1).forEach(function(p){ mark(p[0], p[1], "path"); });
+  }
+  hideFc();
+  if (phase === "aim" && sel && o && o.t !== sel.t && targetsFrom(sel, sel.x, sel.y).indexOf(o) >= 0) {
+    var f = forecast(sel, o); fcEl = document.createElement("div"); fcEl.className = "fc";
+    fcEl.innerHTML = 'Dégâts <b>' + Math.ceil(f.lo / 10) + (f.hi !== f.lo ? "–" + Math.ceil(f.hi / 10) : "") + '</b> PV' + (f.hi >= o.hp ? ' · <b style="color:#ff8a8a">K.O. possible</b>' : '') + (f.back != null ? '<br>Riposte jusqu’à <b>' + Math.ceil(f.back / 10) + '</b> PV' : '<br>Pas de riposte');
+    fcEl.style.left = (o.x * S + S / 2) + "px"; fcEl.style.top = (o.y * S - 30) + "px"; $("board").appendChild(fcEl);
+  }
+});
+$("endturn").onclick = endTurn;
+
+/* ---------- info cards ---------- */
+function showTerrain(x, y){
+  var T = ter(x, y), cost = function(c){ return c >= 99 ? "—" : c; };
+  $("tcard").innerHTML = '<h3>Terrain</h3><div class="row"><b>' + T.n + (T.team != null ? (T.team ? " rouge" : T.n === "Nexus" ? " bleu" : " bleue") : "") + '</b><span class="stars">' + "★".repeat(T.def) + '<span style="opacity:.25">' + "★".repeat(4 - T.def) + '</span></span></div><div class="muted">Coût de déplacement : à pied ' + cost(T.cost.foot) + ' · tank ' + cost(T.cost.heavy) + ' · assassin ' + cost(T.cost.agile) + (T.heal ? ' · soigne 2 PV par tour à son équipe' : '') + '</div>';
+}
+function showUnit(u){
+  var K = KIND[u.k], name = CHAMP[u.t][u.k];
+  $("ucard").className = "card ucard t" + u.t;
+  $("ucard").innerHTML = '<h3>' + K.n + ' · ' + (u.t ? "Rouge" : "Bleu") + '</h3><div class="row"><img src="' + img(name) + '" alt="" onerror="this.style.visibility=\'hidden\'"><div><b style="font-size:17px">' + name + '</b> <span class="muted">' + hp10(u) + '/10 PV</span><div class="st"><span>Déplacement <b>' + K.mv + '</b></span><span>Portée <b>' + (K.rng ? (K.rng[0] === K.rng[1] ? K.rng[0] : K.rng[0] + "–" + K.rng[1]) : "—") + '</b></span></div><div class="muted">' + K.desc + '</div></div></div>';
+}
+
+/* ---------- fit the board to the screen ---------- */
+function fit(){ var w = $("stage").clientWidth - 16, k = Math.min(1, w / (W * S)); $("scaler").style.transform = "scale(" + k + ")"; $("stage").style.height = (H * S * k + 60) + "px"; }
+window.addEventListener("resize", fit);
+
+drawTiles(); drawUnits(); refreshAll(); fit(); banner();
+window.__esc = {units: units, at: at, reach: reach, endTurn: endTurn, state: function(){ return {turn: turn, day: day, phase: phase, winner: winner}; }};
+})();
+</script>
+<style>.btn.pulse{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(200,170,110,.25),0 0 22px rgba(200,170,110,.6)}}</style>
+</body></html>
