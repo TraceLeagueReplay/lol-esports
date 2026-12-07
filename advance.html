@@ -24,6 +24,7 @@ h1{font:700 34px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercas
 .btn:hover{background:#223049}.btn:active{transform:scale(.97)}
 .btn.gold{background:linear-gradient(180deg,#d9bd84,#b8955a);color:#141a25;border-color:#b8955a}
 .btn.gold:hover{filter:brightness(1.08)}
+.btn.snd{padding:8px 12px;font-size:14px}.btn.snd.off{color:var(--muted);text-decoration:line-through}
 .btn.pulse{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(200,170,110,.25),0 0 22px rgba(200,170,110,.6)}}
 /* the two sides: gold, income, what they hold */
 .sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
@@ -138,7 +139,7 @@ details.rules li{margin:3px 0}
 <div class="wrap">
   <header class="top">
     <div><h1>Escarmouche</h1><div class="sub">Détruis le Nexus adverse · deux joueurs sur le même écran</div></div>
-    <div class="turn"><span class="day" id="day">Jour 1</span><button class="btn gold" id="endturn" type="button">Fin du tour</button></div>
+    <div class="turn"><span class="day" id="day">Jour 1</span><button class="btn snd" id="mute" type="button" title="Couper ou remettre le son">Son</button><button class="btn gold" id="endturn" type="button">Fin du tour</button></div>
   </header>
   <div class="sides"><div class="side t0" id="side0"></div><div class="side t1" id="side1"></div></div>
   <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="board" id="board">
@@ -160,7 +161,7 @@ details.rules li{margin:3px 0}
     <li><b>Tonneau explosif :</b> il explose sur les 4 cases autour de lui, alliés compris, et disparaît.</li>
     <li><kbd>Échap</kbd> ou clic droit pour annuler.</li>
   </ul></details>
-  <p class="credit">Graphismes : <a href="https://pixelfrog-assets.itch.io/tiny-swords" target="_blank" rel="noopener">Tiny Swords</a> (ancienne version, Pixel Frog, CC0).</p>
+  <p class="credit">Graphismes : <a href="https://pixelfrog-assets.itch.io/tiny-swords" target="_blank" rel="noopener">Tiny Swords</a> (ancienne version, Pixel Frog, CC0) · bruitages : <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0).</p>
 </div>
 <script>
 (function(){
@@ -271,6 +272,8 @@ function rnd(x, y, i){ var h = (x * 374761393 + y * 668265263 + (i || 0) * 22468
 function land(x, y){ var c = M(x, y); return c !== null && c !== "w" && c !== "b"; }
 function grassy(x, y){ var c = M(x, y); return land(x, y) && c !== "s"; }
 function high(x, y){ return M(x, y) === "m"; }
+function landB(x, y){ return land(x, y) || M(x, y) === "b"; }   /* for the edges only: a bridge counts as land, so the shore opens where it lands */
+function grassyB(x, y){ return grassy(x, y) || M(x, y) === "b"; }
 function auto(f, x, y){ var w = f(x - 1, y), e = f(x + 1, y), n = f(x, y - 1), s = f(x, y + 1); return [w && e ? 1 : !w && e ? 0 : w && !e ? 2 : 3, n && s ? 1 : !n && s ? 0 : n && !s ? 2 : 3]; }
 function loadImages(names){ return Promise.all(names.map(function(n){ return new Promise(function(res){ var im = new Image(); im.onload = im.onerror = function(){ res(); }; im.src = A + n + ".png"; IM[n] = im; }); })); }
 function cellXY(x, y){ return [MG * T + x * T, MG * T + y * T]; }
@@ -300,13 +303,15 @@ function drawBoard(){
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (M(x, y) === "w" && rnd(x, y, 11) < .4) { p = cellXY(x, y); frameOf(IM["wrock" + (1 + (rnd(x, y, 12) * 4 | 0))], 128, 128, (frame + x * 3) % 8, 0, p[0] + T / 2, p[1] + T * .9); }
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
     if (!land(x, y)) continue; var shore = false;
-    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (!land(x + dx, y + dy) && M(x + dx, y + dy) !== "b") shore = true;
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (!land(x + dx, y + dy)) shore = true;
     if (!shore) continue; p = cellXY(x, y);
     g.drawImage(IM.foam, ((frame + x * 3 + y * 5) % 8) * 192, 0, 192, 192, p[0] - T, p[1] - T, 3 * T, 3 * T);
   }
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (!land(x, y)) continue; p = cellXY(x, y); var a = auto(land, x, y); tile(IM.flat, 5 + a[0], a[1], p[0], p[1]); }
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (!grassy(x, y)) continue; p = cellXY(x, y); var gg = auto(grassy, x, y); tile(IM.flat, gg[0], gg[1], p[0], p[1]); }
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (M(x, y) !== "b") continue; p = cellXY(x, y); var bl = land(x - 1, y), br = land(x + 1, y); tile(IM.bridge, bl && !br ? 0 : br && !bl ? 2 : 1, 0, p[0], p[1] - 10); }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (!land(x, y)) continue; p = cellXY(x, y); var a = auto(landB, x, y); tile(IM.flat, 5 + a[0], a[1], p[0], p[1]); }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (!grassy(x, y)) continue; p = cellXY(x, y); var gg = auto(grassyB, x, y); tile(IM.flat, gg[0], gg[1], p[0], p[1]); }
+  /* bridges: plank deck over the whole span, then the post ends sitting on the banks */
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (M(x, y) !== "b") continue; p = cellXY(x, y); tile(IM.bridge, 1, 0, p[0] - 40, p[1] + 2); tile(IM.bridge, 1, 0, p[0] + 40, p[1] + 2); }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (M(x, y) !== "b") continue; p = cellXY(x, y); if (land(x - 1, y)) tile(IM.bridge, 0, 0, p[0] - 44, p[1] + 2); if (land(x + 1, y)) tile(IM.bridge, 2, 0, p[0] + 44, p[1] + 2); }
   /* what stands up */
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
     var c = MAP[y][x]; p = cellXY(x, y); var X = p[0], Y = p[1], cxm = X + T / 2, pr = props[key(x, y)], s = stAt(x, y);
@@ -341,6 +346,29 @@ function drawBoard(){
 var READY = loadImages(["flat", "elev", "foam", "bridge", "tree", "wrock1", "wrock2", "wrock3", "wrock4", "deco01", "deco02", "deco03", "deco04", "deco05", "deco06", "deco08", "deco09", "deco10",
   "castle0", "castle1", "castle_x", "tower0", "tower1", "tower_x", "house0", "house1", "house_n", "camp0", "camp1", "camp_n", "mine_on", "mine_off"]);
 function drawTiles(){ READY.then(function(){ drawBoard(); setInterval(function(){ if (document.hidden) return; frame++; drawBoard(); }, 130); }); }
+
+/* ---------- sound (Kenney, CC0 — files in esc/sfx) ----------
+   Web Audio: every sound is decoded once, then played with a touch of random pitch so repeats don't sound canned.
+   The browser only lets sound start after a click, so the context wakes up on the first one. */
+var SFX = {}, actx = null, master = null, muted = false;
+try { muted = localStorage.getItem("esc.mute") === "1"; } catch (e) {}
+var SFX_NAMES = ["sword1", "sword2", "sword3", "clang", "woosh1", "woosh2", "bow", "draw", "punch", "punch2", "fall", "plank", "wood", "arrowhit", "hammer", "plate", "bell",
+  "boom1", "boom2", "boombig", "fire", "coins", "coins2", "slice", "chop", "latch", "step0", "step1", "step2", "step3", "win", "turn", "captured", "fanfare", "click", "select", "error", "back", "confirm", "drop"];
+function audioOn(){
+  if (actx) { if (actx.state === "suspended") actx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  actx = new AC(); master = actx.createGain(); master.gain.value = muted ? 0 : .8; master.connect(actx.destination);
+  SFX_NAMES.forEach(function(n){ fetch(A + "sfx/" + n + ".mp3").then(function(r){ return r.arrayBuffer(); }).then(function(b){ return new Promise(function(ok, ko){ actx.decodeAudioData(b, ok, ko); }); }).then(function(buf){ SFX[n] = buf; }).catch(function(){}); });
+}
+function sfx(n, vol, rate){
+  if (!actx || muted || !SFX[n]) return;
+  var src = actx.createBufferSource(), gn = actx.createGain();
+  src.buffer = SFX[n]; src.playbackRate.value = (rate || 1) * (.94 + Math.random() * .12);
+  gn.gain.value = vol == null ? 1 : vol; src.connect(gn); gn.connect(master); src.start();
+}
+function sfxLater(ms, n, vol, rate){ setTimeout(function(){ sfx(n, vol, rate); }, ms); }
+document.addEventListener("pointerdown", audioOn, true); document.addEventListener("keydown", audioOn, true);
+function setMute(m){ muted = m; try { localStorage.setItem("esc.mute", m ? "1" : "0"); } catch (e) {} if (master) master.gain.value = m ? 0 : .8; $("mute").textContent = m ? "Son coupé" : "Son"; $("mute").classList.toggle("off", m); }
 
 /* ---------- pieces ---------- */
 var FMS = 100, EL = {}, UNIT_K = 1.4;   /* units a bit bigger than the pack's scale, so they read at a glance */
@@ -470,6 +498,7 @@ function walk(u, path){
       if (b[0] !== a[0]) face(u, b[0] < a[0]);
       e.style.zIndex = 10 + Math.max(a[1], b[1]) * 2 + 1;
       e.animate([{transform: "translate(" + a[0] * S + "px," + a[1] * S + "px)"}, {transform: "translate(" + b[0] * S + "px," + b[1] * S + "px)"}], {duration: 170, easing: "linear", fill: "forwards"});
+      sfx(M(b[0], b[1]) === "b" ? "plank" : "step" + (i % 4), M(b[0], b[1]) === "b" ? .18 : .32, u.k === "barrel" ? 1.4 : 1.1);
       i++; setTimeout(step, 170);
     })();
   }).then(function(){ e.getAnimations().forEach(function(an){ an.cancel(); }); place(u); anim(u, "idle"); });
@@ -478,12 +507,19 @@ function strike(a, d){
   var dm = Math.min(d.hp, dmgOf(a, d, Math.floor(Math.random() * 10)));
   face(a, d.x < a.x || (d.x === a.x && a.t === 1));
   var act = anim(a, "atk", true), go;
-  if (a.k === "arch") go = wait(AN.arch.atk[1] * FMS * .55).then(function(){ return projectile(a, d, "arrow"); });
-  else if (a.k === "tnt") go = wait(AN.tnt.atk[1] * FMS * .5).then(function(){ return projectile(a, d, "tnt"); }).then(function(){ boom(d); });
+  if (a.k === "arch") { sfx("draw", .5); go = wait(AN.arch.atk[1] * FMS * .55).then(function(){ sfx("bow", .8); return projectile(a, d, "arrow"); }).then(function(){ sfx(d.st ? "wood" : "arrowhit", .8); }); }
+  else if (a.k === "tnt") { sfx("latch", .5); go = wait(AN.tnt.atk[1] * FMS * .5).then(function(){ sfx("woosh2", .6, .8); return projectile(a, d, "tnt"); }).then(function(){ boom(d); sfx("boom1", .8); }); }
   else {
     var lift = EL[a.id].querySelector(".lift"), dx = (d.x - a.x) * S * .28, dy = (d.y - a.y) * S * .28;
     lift.animate([{transform: "none"}, {transform: "translate(" + dx + "px," + dy + "px)", offset: .45}, {transform: "none"}], {duration: 420, easing: "ease-in-out"});
-    go = wait(330).then(function(){ if (a.k === "torch") burn(d); });
+    sfx(a.k === "pawn" ? "woosh2" : "woosh1", .5);
+    go = wait(330).then(function(){
+      if (a.k === "torch") { burn(d); sfx("fire", .7); sfx("punch", .6); }
+      else if (d.st) sfx(a.k === "war" ? "clang" : "plank", .8);
+      else if (a.k === "war") sfx(Math.random() < .5 ? "sword1" : "sword3", .9);
+      else if (a.k === "pawn") sfx("punch2", .8);
+      else sfx("punch", .8);
+    });
   }
   return go.then(function(){
     d.hp -= dm; if (d.st) { floatText(d, "−" + Math.ceil(dm / 10)); boom(d); } else { hurt(d); floatText(d, "−" + Math.ceil(dm / 10)); refreshUnit(d); }
@@ -492,13 +528,13 @@ function strike(a, d){
 }
 function kill(u, by){
   var e = EL[u.id], c = center(u); resetCapture(u);
-  if (u.k === "sheep") { var cp = camps.filter(function(k){ return k.x === u.x && k.y === u.y; })[0]; if (cp) cp.back = day + 3; if (by != null && by < 2) { gold[by] += 1000; floatText(u, "+1 000 PO", "gold"); } }
-  fxSprite("dead.png", 7, 2, 7, 0, c[0], c[1] + 4, 64, 90);
+  if (u.k === "sheep") { var cp = camps.filter(function(k){ return k.x === u.x && k.y === u.y; })[0]; if (cp) cp.back = day + 3; if (by != null && by < 2) { gold[by] += 1000; floatText(u, "+1 000 PO", "gold"); sfxLater(250, "coins", .8); } }
+  fxSprite("dead.png", 7, 2, 7, 0, c[0], c[1] + 4, 64, 90); sfx("fall", .8);
   if (!e) return Promise.resolve();
   e.classList.add("dying"); return wait(600).then(function(){ e.remove(); delete EL[u.id]; hud(); });
 }
 function razeStructure(s){
-  boom(s, true); setTimeout(function(){ boom(s, true); }, 160);
+  boom(s, true); setTimeout(function(){ boom(s, true); }, 160); sfx("boombig", 1); sfxLater(120, "wood", .9, .8);
   floatText(s, s.k === "nexus" ? "Nexus détruit" : "Tourelle détruite");
   if (s.k === "nexus") return wait(900).then(function(){ win(1 - s.t, "Le Nexus " + (s.t ? "rouge" : "bleu") + " est tombé au jour " + day + "."); });
   return wait(500);
@@ -512,8 +548,9 @@ function attack(a, d){
 function explode(u){
   var hitU = units.filter(function(o){ return alive(o) && o !== u && dist(o.x, o.y, u.x, u.y) === 1; });
   var hitS = sts.filter(function(s){ return s.hp > 0 && s.t !== u.t && !shielded(s) && dist(s.x, s.y, u.x, u.y) === 1; });
+  sfx("latch", .7); sfxLater(150, "fire", .5, 1.3);
   return anim(u, "atk", true).then(function(){
-    boom(u, true); u.hp = 0; var e = EL[u.id]; if (e) { e.remove(); delete EL[u.id]; }
+    boom(u, true); sfx("boom2", 1); sfx("boombig", .7); u.hp = 0; var e = EL[u.id]; if (e) { e.remove(); delete EL[u.id]; }
     hitU.forEach(function(o){ var dm = Math.min(o.hp, BLAST); o.hp -= dm; hurt(o); floatText(o, "−" + Math.ceil(dm / 10)); refreshUnit(o); boom(o); });
     hitS.forEach(function(s){ var dm = Math.min(s.hp, BLAST_ST); s.hp -= dm; floatText(s, "−" + Math.ceil(dm / 10)); boom(s); });
     return wait(500);
@@ -530,9 +567,9 @@ function resetCapture(u){ Object.keys(props).forEach(function(k){ var p = props[
 function capture(u){
   var p = propAt(u.x, u.y); if (p.by !== u.id) { p.by = u.id; p.pts = 20; }
   p.pts -= Math.floor(hp10(u) * (KIND[u.k].cap || 1));
-  anim(u, "atk", true);
+  anim(u, "atk", true); sfx("hammer", .55); sfxLater(300, "hammer", .45, 1.1);
   if (p.pts <= 0) {
-    p.owner = u.t; p.pts = 20; p.by = null; floatText(u, TER[p.c].n + " capturée", "cap");
+    p.owner = u.t; p.pts = 20; p.by = null; floatText(u, TER[p.c].n + " capturée", "cap"); sfxLater(450, "captured", .8);
     var c = center(u); fxSprite("boom.png", 9, 1, 9, 0, c[0], c[1], 60, 50);
   } else floatText(u, "Capture " + (20 - p.pts) + "/20", "cap");
   refreshUnit(u); hud();
@@ -557,12 +594,12 @@ function recruitMenu(at0, spots){
     + '<button type="button" data-k="">Fermer</button>';
   var left = at0[0] * S + S + 6, top = at0[1] * S - 30; if (at0[0] > W - 6) left = at0[0] * S - 290;
   m.style.left = left + "px"; m.style.top = Math.max(-40, Math.min(top, H * S - 360)) + "px";
-  $("board").appendChild(m); phase = "recruit";
+  $("board").appendChild(m); phase = "recruit"; sfx("click", .55);
   m.addEventListener("click", function(ev){
-    var b = ev.target.closest("button"); if (!b || b.disabled) return; ev.stopPropagation(); closeMenu(); clearMarks(); phase = "idle";
+    var b = ev.target.closest("button"); if (!b) return; if (b.disabled) { sfx("error", .6); return; } ev.stopPropagation(); closeMenu(); clearMarks(); phase = "idle"; if (!b.dataset.k) sfx("back", .5);
     var k = b.dataset.k; if (!k) return;
     var spot = spots[0]; gold[turn] -= KIND[k].cost;
-    var u = addUnit(k, turn, spot[0], spot[1]); u.done = true; var e = makeEl(u); e.classList.add("fresh"); refreshAll(); showUnit(u);
+    sfx("coins", .8); var u = addUnit(k, turn, spot[0], spot[1]); u.done = true; var e = makeEl(u); e.classList.add("fresh"); refreshAll(); showUnit(u);
   });
 }
 
@@ -571,6 +608,7 @@ var origin = null, R = null;
 function clearMarks(){ $("marks").innerHTML = ""; hideFc(); }
 function mark(x, y, cls){ var m = document.createElement("div"); m.className = "mark " + cls; m.style.left = x * S + "px"; m.style.top = y * S + "px"; $("marks").appendChild(m); return m; }
 function select(u){
+  sfx("select", .55);
   sel = u; phase = "move"; origin = {x: u.x, y: u.y}; R = reach(u); clearMarks();
   Object.keys(R).forEach(function(k){ mark(R[k].x, R[k].y, "mv"); });
   var seen = {}; (KIND[u.k].ind ? [R[key(u.x, u.y)]] : Object.keys(R).map(function(k){ return R[k]; })).forEach(function(n){ targetsFrom(u, n.x, n.y).forEach(function(o){ if (!seen[o.id]) { seen[o.id] = 1; mark(o.x, o.y, "atk"); } }); });
@@ -594,7 +632,7 @@ function openMenu(u){
   if (KIND[u.k].blast) m.querySelector('[data-a="boom"]').addEventListener("mouseenter", function(){ [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d){ if (M(u.x + d[0], u.y + d[1])) mark(u.x + d[0], u.y + d[1], "blast"); }); });
   m.addEventListener("click", function(ev){
     var b = ev.target.closest("button"); if (!b) return; ev.stopPropagation();
-    var a = b.dataset.a; closeMenu(); clearMarks();
+    var a = b.dataset.a; closeMenu(); clearMarks(); sfx(a === "undo" ? "back" : "click", .55);
     if (a === "wait") finish(u);
     else if (a === "undo") { u.x = origin.x; u.y = origin.y; place(u); select(u); }
     else if (a === "atk") { phase = "aim"; tg.forEach(function(o){ mark(o.x, o.y, "atk"); }); }
@@ -614,7 +652,7 @@ function checkEnd(){
   });
 }
 function win(t, why){
-  if (winner != null) return; winner = t;
+  if (winner != null) return; winner = t; sfx("fanfare", .9); sfxLater(300, "win", .8);
   var o = document.createElement("div"); o.className = "endov t" + t;
   o.innerHTML = '<div class="box"><h2>' + TEAM[t] + ' gagne</h2><p>' + why + '</p><button class="btn gold" type="button">Rejouer</button></div>';
   document.body.appendChild(o); o.querySelector("button").onclick = function(){ location.reload(); };
@@ -628,18 +666,18 @@ function banner(sub){
 function startTurn(){
   var t = turn, inc = income(t); gold[t] += inc;
   units.forEach(function(u){ if (u.t === t) u.done = false; });
-  banner("Jour " + day + " · +" + fmt(inc) + " PO");
+  banner("Jour " + day + " · +" + fmt(inc) + " PO"); sfx("turn", .7); sfxLater(450, "coins2", .7);
   hud(); refreshAll();
   busy = true;
   var seq = wait(1100);
-  units.forEach(function(u){ if (alive(u) && u.t === t && u.hp < 100) { var p = propAt(u.x, u.y); if (p && p.owner === t && TER[p.c].heal) { seq = seq.then(function(){ u.hp = Math.min(100, u.hp + 20); floatText(u, "+2", "heal"); refreshUnit(u); return wait(150); }); } } });
+  units.forEach(function(u){ if (alive(u) && u.t === t && u.hp < 100) { var p = propAt(u.x, u.y); if (p && p.owner === t && TER[p.c].heal) { seq = seq.then(function(){ u.hp = Math.min(100, u.hp + 20); floatText(u, "+2", "heal"); sfx("drop", .5); refreshUnit(u); return wait(150); }); } } });
   sts.forEach(function(s){
     if (s.k !== "tower" || s.t !== t) return;
     seq = seq.then(function(){
       if (s.hp <= 0 || winner != null) return;
       var foes = units.filter(function(u){ return alive(u) && u.t === 1 - t && dist(u.x, u.y, s.x, s.y) <= 2; }).sort(function(a, b){ return a.hp - b.hp; });
       if (!foes.length) return; var v = foes[0];
-      return projectile([s.x * S + S / 2, s.y * S - 30], v, "arrow").then(function(){ var dm = Math.min(v.hp, TOWER_SHOT); v.hp -= dm; hurt(v); floatText(v, "−" + dm / 10); refreshUnit(v); if (v.hp <= 0) return kill(v, t); return wait(250); });
+      sfx("bow", .8, .9); return projectile([s.x * S + S / 2, s.y * S - 30], v, "arrow").then(function(){ sfx("arrowhit", .9); var dm = Math.min(v.hp, TOWER_SHOT); v.hp -= dm; hurt(v); floatText(v, "−" + dm / 10); refreshUnit(v); if (v.hp <= 0) return kill(v, t); return wait(250); });
     });
   });
   if (t === 0) camps.forEach(function(cp){ seq = seq.then(function(){ if (cp.back && day >= cp.back && !at(cp.x, cp.y)) { cp.back = 0; var u = addUnit("sheep", 2, cp.x, cp.y); var e = makeEl(u); e.classList.add("fresh"); } }); });
@@ -662,7 +700,7 @@ $("hit").addEventListener("click", function(ev){
   if (phase === "idle" || phase === "move" && !(R && R[key(x, y)])) {
     if (o && o.t === turn && !o.done) { select(o); return; }
     deselect();
-    if (s && s.k === "nexus" && s.t === turn && s.hp > 0) { var sp = spawnSpots(turn); if (sp.length) recruitMenu([x, y], sp); else floatText(s, "Pas de place autour"); showStruct(s); return; }
+    if (s && s.k === "nexus" && s.t === turn && s.hp > 0) { var sp = spawnSpots(turn); if (sp.length) recruitMenu([x, y], sp); else { floatText(s, "Pas de place autour"); sfx("error", .6); } showStruct(s); return; }
     var p = propAt(x, y); if (p && p.owner === turn && p.c === "C" && !o) { recruitMenu([x, y], [[x, y]]); return; }
     if (o) showUnit(o); else if (s) showStruct(s);
     return;
@@ -678,6 +716,7 @@ $("hit").addEventListener("contextmenu", function(ev){ ev.preventDefault(); canc
 document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") cancel(); });
 function cancel(){
   if (busy) return;
+  sfx("back", .5);
   if (phase === "aim") { openMenu(sel); return; }
   if (phase === "menu") { closeMenu(); var u = sel; u.x = origin.x; u.y = origin.y; place(u); select(u); return; }
   deselect();
@@ -701,6 +740,8 @@ $("hit").addEventListener("mousemove", function(ev){
   }
 });
 $("endturn").onclick = endTurn;
+$("mute").onclick = function(){ audioOn(); setMute(!muted); if (!muted) sfx("click", .6); };
+setMute(muted);
 
 /* ---------- info cards ---------- */
 function stars(n){ return '<span class="stars">' + "★".repeat(n) + '<span style="opacity:.25">' + "★".repeat(Math.max(0, 4 - n)) + '</span></span>'; }
@@ -733,7 +774,7 @@ function fit(){ var w = $("stage").clientWidth - 8, k = Math.min(1, w / ((W + 2)
 window.addEventListener("resize", fit);
 
 drawTiles(); drawUnits(); fit(); startTurn();
-window.__esc = {units: units, props: props, sts: sts, gold: gold, at: at, reach: reach, endTurn: endTurn, drawUnits: drawUnits, refreshAll: refreshAll, state: function(){ return {turn: turn, day: day, phase: phase, winner: winner, busy: busy}; }};
+window.__esc = {sfx: function(n){ sfx(n); }, audio: function(){ return {ctx: actx ? actx.state : null, loaded: Object.keys(SFX).length, muted: muted}; }, units: units, props: props, sts: sts, gold: gold, at: at, reach: reach, endTurn: endTurn, drawUnits: drawUnits, refreshAll: refreshAll, state: function(){ return {turn: turn, day: day, phase: phase, winner: winner, busy: busy}; }};
 })();
 </script>
 </body></html>
