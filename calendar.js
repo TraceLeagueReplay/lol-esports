@@ -109,13 +109,23 @@ function getTours(){
   if (data.tours) return Promise.resolve(data.tours);
   var since = ymd(new Date(Date.now() - 420 * 86400000));
   return load(cargo({tables: "Tournaments", fields: "Name,OverviewPage,League,DateStart,Date,Split,TournamentLevel,IsQualifier",
-    where: "DateStart >= '" + since + "' AND League IN (" + allNames().map(sq).join(",") + ") AND (TournamentLevel IS NULL OR TournamentLevel != 'Showmatch')",
-    order_by: "DateStart", limit: "200"}, 360)).then(function(rows){
+    where: "(DateStart >= '" + since + "' OR (DateStart IS NULL AND Year >= '" + new Date().getFullYear() + "' AND Year <= '" + (new Date().getFullYear() + 1) + "')) AND League IN (" + allNames().map(sq).join(",") + ") AND (TournamentLevel IS NULL OR TournamentLevel != 'Showmatch')",
+    order_by: "DateStart", limit: "250"}, 360)).then(function(rows){
+    /* next year's competitions already created on the wiki but without dates yet: a guessed date from the name, only to sort them (never shown) */
+    rows = rows.map(function(t){ if (t.DateStart) return t; var g = guessStart(t.Name); return g && g > ymd(new Date()) ? Object.assign({}, t, {DateStart: g, est: 1}) : null; })
+      .filter(function(t){ return t; }).sort(function(a, b){ return a.DateStart < b.DateStart ? -1 : a.DateStart > b.DateStart ? 1 : 0; });
     var ok = rows.filter(function(t){ var L = BY_NAME[t.League]; return L && (t.IsQualifier !== "1" || (L.k === "INTL" && /play-in/i.test(t.Name))) && !/showmatch/i.test(t.Name) && (!L.only || L.only.test(t.Name)); });
     /* a tournament split in stages (Worlds = Play-In + Main Event): keep the stages, drop the page that only groups them */
     data.tours = ok.filter(function(t){ return !ok.some(function(u){ return u !== t && u.OverviewPage.indexOf(t.OverviewPage + "/") === 0; }); });
     return data.tours;
   });
+}
+function guessStart(name){
+  var y = (String(name).match(/\b(20\d\d)\b/) || [])[1]; if (!y) return "";
+  var n = String(name), md = /first stand/i.test(n) ? "03-10" : /\bMSI\b|mid-season/i.test(n) ? "06-25" : /worlds|world championship/i.test(n) ? "10-01"
+    : /winter|\bcup\b|versus|lock-in|kickoff|split 1\b/i.test(n) ? "01-15" : /spring|split 2\b|rounds 1-2/i.test(n) ? "04-05" : /summer|split 3\b|rounds 3-4/i.test(n) ? "07-05" : "06-05";
+  if (/placements?$/i.test(n)) md = md.slice(0, 3) + "01"; else if (STAGE_END.test(n)) md = md.slice(0, 3) + "20";
+  return y + "-" + md;
 }
 function toursOf(k){ return (data.tours || []).filter(function(t){ return BY_NAME[t.League].k === k; }); }
 function day(s){ return s ? new Date(s + "T00:00:00") : null; }
@@ -126,10 +136,10 @@ function curTour(k){
 }
 function liveTour(k){
   var ts = toursOf(k), now = new Date(), live = null, last = null;
-  ts.forEach(function(t){ var a = day(t.DateStart), b = day(t.Date); if (a && a <= now) { last = t; if (!b || b.getTime() + 86400000 >= now.getTime()) live = t; } });
+  ts.forEach(function(t){ var a = !t.est && day(t.DateStart), b = day(t.Date); if (a && a <= now) { last = t; if (!b || b.getTime() + 86400000 >= now.getTime()) live = t; } });
   return live ? {t: live, live: true} : last ? {t: last, live: false} : null;
 }
-function nextTour(k){ var now = new Date(); return toursOf(k).filter(function(t){ return day(t.DateStart) > now; })[0] || null; }
+function nextTour(k){ var now = new Date(); return toursOf(k).filter(function(t){ return !t.est && day(t.DateStart) > now; })[0] || null; }
 
 function getMatches(op){
   if (data.matches[op]) return Promise.resolve(data.matches[op]);
@@ -579,6 +589,7 @@ function draw(){
     stageTabs(T, ms, sd, lgs, S).forEach(function(t){ tabs.push(t); });
   });
   if (wait) { root.innerHTML = h + '<p class="cal-note">Chargement…</p>'; return; }
+  if (!tabs.length) { root.innerHTML = h + '<p class="cal-note">'+(en() ? "No match announced yet." : "Pas encore de match annoncé.")+'</p>'; return; }   /* created on the wiki, nothing in it yet */
   var want = (st.sub[lgs.k] || {})[S.id], cur = tabs.filter(function(t){ return t.id === want; })[0] || tabs.filter(function(t){ return t.live; })[0] || tabs[0];
   h += '<div class="tlkind cal-tabs" role="tablist">' + tabs.map(function(t){ return '<button type="button" role="tab" data-cal="sub" data-v="'+e(t.id)+'" aria-selected="'+(t === cur)+'">'+e(t.label)+'</button>'; }).join("") + '</div>';
   root.innerHTML = h + '<div class="cal-tab">' + cur.html + '</div>';
