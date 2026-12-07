@@ -1,252 +1,239 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Escarmouche</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Escarmouche</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Saira+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Escarmouche: a small tactics game in the spirit of Advance Wars, on a little Summoner's-Rift-like island.
-   Gold, buildings to capture, units to recruit, turrets that shoot and a Nexus to bring down.
-   Graphics: Tiny Swords (old version) by Pixel Frog, CC0 — files in esc/. */
+/* Escarmouche — a small tactics game in the spirit of Advance Wars and Wargroove.
+   The whole screen is the game: the map in the middle, the pixel UI of the Tiny Swords pack laid over it
+   (carved wood panels, team ribbons, blue buttons, the corner cursor), a pixel font everywhere.
+   Graphics: Tiny Swords (old version) by Pixel Frog, CC0. Sounds: Kenney, CC0. */
 :root{
-  --blue:#3b82f6; --blue-d:#1d4fb0; --red:#ef4444; --red-d:#a3201f; --neu:#d8d2c0;
-  --bg:#0b0f17; --panel:#131a26; --panel-2:#1a2332; --line:#26324a; --fg:#e8ebf2; --muted:#9aa4b7; --gold:#c8aa6e; --coin:#f4c542;
-  --f-display:"Saira Condensed","Arial Narrow",system-ui,sans-serif; --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --S:64px; --ease:cubic-bezier(.22,1,.36,1); --spring:cubic-bezier(.2,1.4,.4,1);
+  --blue:#4a90e2; --red:#e2504a; --neu:#cfc8b4; --gold:#f4c542;
+  --ink:#2b1d12; --ink2:#6b4f36; --cream:#fff6e0; --bg:#14181f;
+  --f:"Pixelify Sans","Courier New",monospace; --S:64px; --ease:cubic-bezier(.22,1,.36,1); --spring:cubic-bezier(.2,1.4,.4,1);
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;min-width:0}
 [hidden]{display:none !important}
-html,body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1b2740 0%,var(--bg) 60%) fixed;color:var(--fg);font:15px/1.4 var(--f-body)}
-button{font:inherit;color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 40px}
-header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
-h1{font:700 34px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;margin:0;background:linear-gradient(90deg,#c8aa6e,#f0e6d2,#c8aa6e);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--muted);font-size:13px}
-.turn{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.btn{cursor:pointer;border:1px solid var(--line);background:var(--panel-2);padding:8px 16px;border-radius:10px;font-weight:600;transition:transform .15s var(--ease),background .2s;white-space:nowrap}
-.btn:hover{background:#223049}.btn:active{transform:scale(.97)}
-.btn.gold{background:linear-gradient(180deg,#d9bd84,#b8955a);color:#141a25;border-color:#b8955a}
-.btn.gold:hover{filter:brightness(1.08)}
-.btn.snd{padding:8px 12px;font-size:14px}.btn.snd.off{color:var(--muted);text-decoration:line-through}
-.btn.pulse{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(200,170,110,.25),0 0 22px rgba(200,170,110,.6)}}
-/* the two sides: gold, income, what they hold */
-.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
-.side{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);transition:box-shadow .3s,border-color .3s,opacity .3s;opacity:.62}
-.side.on{opacity:1;border-color:var(--tc);box-shadow:0 0 0 1px var(--tc),0 0 24px color-mix(in srgb,var(--tc) 30%,transparent)}
-.side .nm{font:700 20px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--tc);min-width:58px}
-.side .g{font:700 22px var(--f-display);display:flex;align-items:center;gap:6px}
-.side .g i,.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,var(--coin) 45%,#b8860b);box-shadow:0 0 0 1.5px #7a5a10;vertical-align:-2px}
-.side .inc{color:var(--muted);font-size:13px}
-.side .own{margin-left:auto;color:var(--muted);font-size:13px;text-align:right;line-height:1.25}
-.side .own b{color:var(--fg)}
-.t0{--tc:var(--blue);--td:var(--blue-d)} .t1{--tc:var(--red);--td:var(--red-d)} .t2{--tc:var(--neu);--td:#8a8471}
-.day{font:700 17px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);font:16px/1.25 var(--f);overflow:hidden;-webkit-font-smoothing:none}
+body{background:radial-gradient(900px 500px at 50% 40%,#22303d 0%,#14181f 70%) fixed;cursor:url(esc/ui/arrow.png) 4 2,default}
+button{font:inherit;color:inherit;cursor:url(esc/ui/arrow.png) 4 2,pointer}
+.pix{image-rendering:pixelated}
 
-/* ---------- board ---------- */
-.stage{position:relative;margin:0 auto;padding:4px 0 10px;display:flex;justify-content:center;overflow:hidden}
-.scaler{transform-origin:top center}
-.board{position:relative;width:calc(var(--S) * 14);height:calc(var(--S) * 9);margin:var(--S)}
+/* ---------- pixel UI kit (Tiny Swords UI, 9- and 3-slice) ---------- */
+.wood{border:12px solid transparent;border-image:url(esc/ui/panel.png) 64 fill / 32px stretch;image-rendering:pixelated;color:var(--ink)}
+.rib{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 8px;border-style:solid;border-width:0 26px;border-image:url(esc/ui/rib2.png) 0 64 fill / 0 32px stretch;image-rendering:pixelated;color:#fff;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.45),1px 0 0 rgba(0,0,0,.3),-1px 0 0 rgba(0,0,0,.3);white-space:nowrap;line-height:1}
+.rib.t0{border-image-source:url(esc/ui/rib0.png)}.rib.t1{border-image-source:url(esc/ui/rib1.png)}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 6px 4px;border-style:solid;border-width:0 20px;border-image:url(esc/ui/btn.png) 0 64 fill / 0 32px stretch;image-rendering:pixelated;background:none;color:#16344a;font-weight:700;white-space:nowrap;line-height:1}
+.pbtn:hover:not(:disabled){border-image-source:url(esc/ui/btn_h.png)}
+.pbtn:active:not(:disabled){border-image-source:url(esc/ui/btn_p.png);padding-top:4px;padding-bottom:0}
+.pbtn:disabled{border-image-source:url(esc/ui/btn_d.png);color:#6b6b6b;cursor:url(esc/ui/arrow.png) 4 2,default}
+.pbtn.red{border-image-source:url(esc/ui/btn_r.png);color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.pbtn.big{height:48px;border-width:0 30px;border-image-width:0 48px;font-size:20px;padding:0 8px 6px}
+.pbtn.on{border-image-source:url(esc/ui/btn_h.png)}
+.ibtn{width:40px;height:40px;padding:0;border:0;background:url(esc/ui/box_b.png) center/100% 100% no-repeat;image-rendering:pixelated;display:grid;place-items:center}
+.ibtn:hover{background-image:url(esc/ui/box_h.png)}
+.ibtn img{width:32px;height:32px;image-rendering:pixelated}
+.ibtn.off img{opacity:.35}
+.coin{display:inline-block;width:14px;height:14px;background:radial-gradient(circle at 35% 35%,#fff3b0,#f4c542 45%,#b8860b);box-shadow:0 0 0 2px #6d4c0f;border-radius:50%;vertical-align:-2px}
+.shield{display:inline-block;width:12px;height:14px;margin-right:2px;background:#6b4f36;clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+.shield.off{opacity:.2}
+
+/* ---------- layout: HUD on top, the map, HUD below ---------- */
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:10px;padding:8px 0 0}
+.team{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:4px 8px 2px;min-height:84px;transition:transform .25s var(--ease),filter .25s}
+.team.t1{grid-template-columns:1fr auto;text-align:right}
+.team.t1 .por{grid-column:2;grid-row:1 / span 2}
+.team .por{grid-row:1 / span 2;width:58px;height:58px;background:url(esc/ui/box_b.png) center/100% 100% no-repeat;image-rendering:pixelated;position:relative;overflow:hidden}
+.team.t1 .por{background-image:url(esc/ui/box_r.png)}
+.team .por i{position:absolute;inset:0;background-repeat:no-repeat;image-rendering:pixelated}
+.team .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.team.t1 .hd{justify-content:flex-end}
+.team .g{font-size:20px;font-weight:700}
+.team .inc{font-size:13px;color:var(--ink2)}
+.team .grv{display:flex;align-items:center;gap:6px;margin-top:2px}
+.team.t1 .grv{justify-content:flex-end}
+.team .grv b{font-size:12px;letter-spacing:.06em;color:var(--ink2)}
+.bar{display:inline-flex;gap:2px;padding:2px;background:#3b2a1a}
+.bar i{width:9px;height:10px;background:#5a4432}
+.bar i.on{background:#b98cff;box-shadow:inset 0 -3px 0 #7b4fd0}
+.bar.full i.on{background:#ffd76b;box-shadow:inset 0 -3px 0 #d99a1c;animation:glow .8s ease-in-out infinite}
+@keyframes glow{50%{filter:brightness(1.35)}}
+.team.idle{filter:saturate(.55) brightness(.78)}
+.team.on{transform:translateY(2px)}
+.mid{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mid .rib{font-size:20px;min-width:150px}
+.tools{display:flex;gap:6px}
+
+.stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
+.scaler{position:absolute;left:50%;top:50%;transform-origin:center center}
+.board{position:relative;width:calc(var(--S) * 15);height:calc(var(--S) * 9);margin:var(--S)}
 .tiles,.marks,.units,.fx{position:absolute;inset:0}
 .tiles{z-index:0}.marks{z-index:1;pointer-events:none}.units{z-index:2;pointer-events:none}.fx{pointer-events:none;z-index:500}
-.hit{position:absolute;inset:0;z-index:600;cursor:pointer}
-.terrain{position:absolute;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)}
+.hit{position:absolute;inset:0;z-index:600}
+.terrain{position:absolute;image-rendering:pixelated;filter:drop-shadow(0 14px 30px rgba(0,0,0,.45))}
+.shake{animation:shake .28s steps(6)}
+@keyframes shake{20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(2px,1px)}}
 
-/* highlights */
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto;gap:10px;align-items:end;padding:0 0 8px}
+.info{min-height:96px;padding:2px 6px;display:flex;gap:12px;align-items:center}
+.info .ti{width:56px;height:56px;flex:none;image-rendering:pixelated;box-shadow:0 0 0 3px #3b2a1a}
+.info .ttl{font-size:19px;font-weight:700}
+.info .sub{font-size:13px;color:var(--ink2);margin-top:2px}
+.info .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:3px;font-size:14px}
+.info .crit{font-size:13px;margin-top:3px}
+.info .crit b{color:#a3420f}
+.info .pic{width:64px;height:64px;flex:none;background:url(esc/ui/box_b.png) center/100% 100% no-repeat;image-rendering:pixelated;position:relative;overflow:hidden}
+.info .pic.t1{background-image:url(esc/ui/box_r.png)}.info .pic.t2{background-image:url(esc/ui/box_d.png)}
+.info .pic i{position:absolute;inset:0;background-repeat:no-repeat;image-rendering:pixelated}
+.hpbar{display:inline-flex;gap:2px;padding:2px;background:#3b2a1a;vertical-align:middle}
+.hpbar i{width:7px;height:10px;background:#5a4432}
+.hpbar i.on{background:#7ed957;box-shadow:inset 0 -3px 0 #3f9a2b}
+.hpbar.low i.on{background:#ffb347;box-shadow:inset 0 -3px 0 #c46d12}
+.hpbar.crit i.on{background:#ff5a4a;box-shadow:inset 0 -3px 0 #b2231a}
+.end{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+
+/* ---------- on the board ---------- */
 .mark{position:absolute;width:var(--S);height:var(--S)}
-.mark.mv{background:rgba(110,200,255,.38);box-shadow:inset 0 0 0 2px rgba(225,245,255,.75);animation:mvin .25s var(--ease) both}
-.mark.atk{background:rgba(255,60,60,.42);box-shadow:inset 0 0 0 2px rgba(255,215,215,.9);animation:mvin .25s var(--ease) both,glowm 1.4s ease-in-out infinite}
-.mark.blast{background:rgba(255,150,40,.42);box-shadow:inset 0 0 0 2px rgba(255,230,190,.9);animation:mvin .25s var(--ease) both,glowm 1.1s ease-in-out infinite}
-.mark.spawn{background:rgba(255,215,90,.35);box-shadow:inset 0 0 0 2px rgba(255,240,190,.9);animation:mvin .25s var(--ease) both,glowm 1.4s ease-in-out infinite}
-@keyframes glowm{50%{opacity:.65}}
-.mark.path::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.9)}
-.mark.cur::before{content:"";position:absolute;inset:3px;border:4px solid #fff3b0;clip-path:polygon(0 0,30% 0,30% 8%,8% 8%,8% 30%,0 30%,0 70%,8% 70%,8% 92%,30% 92%,30% 100%,70% 100%,70% 92%,92% 92%,92% 70%,100% 70%,100% 30%,92% 30%,92% 8%,70% 8%,70% 0,100% 0,100% 100%,0 100%);animation:curp 1.2s ease-in-out infinite}
-@keyframes curp{50%{inset:0}}
-@keyframes mvin{from{opacity:0;transform:scale(.8)}}
-
-/* ---------- pieces ---------- */
+.mark.mv{background:rgba(90,170,255,.34);box-shadow:inset 0 0 0 2px rgba(220,240,255,.55);animation:mvin .2s var(--ease) both}
+.mark.atk{background:rgba(255,70,60,.38);box-shadow:inset 0 0 0 2px rgba(255,220,210,.8);animation:mvin .2s var(--ease) both,glowm 1.2s ease-in-out infinite}
+.mark.zone{background:rgba(255,190,60,.40);box-shadow:inset 0 0 0 2px rgba(255,240,200,.9);animation:mvin .2s var(--ease) both,glowm 1s ease-in-out infinite}
+.mark.spawn{background:rgba(255,215,90,.32);box-shadow:inset 0 0 0 2px rgba(255,240,190,.85)}
+@keyframes glowm{50%{opacity:.6}}
+@keyframes mvin{from{opacity:0;transform:scale(.85)}}
+.arrow{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.cursor{position:absolute;z-index:550;width:var(--S);height:var(--S);pointer-events:none;background:url(esc/ui/cursor.png) center/100% 100% no-repeat;image-rendering:pixelated;transition:left .08s linear,top .08s linear;animation:cur 1s steps(2) infinite}
+@keyframes cur{50%{transform:scale(1.08)}}
 .unit{position:absolute;width:var(--S);height:var(--S);will-change:transform}
-.unit .ring{position:absolute;left:11px;right:11px;bottom:3px;height:15px;border-radius:50%;border:3px solid var(--tc);background:color-mix(in srgb,var(--tc) 28%,transparent);box-shadow:0 0 8px color-mix(in srgb,var(--tc) 55%,transparent)}
+.unit .ring{position:absolute;left:12px;right:12px;bottom:4px;height:13px;border-radius:50%;background:color-mix(in srgb,var(--tc) 55%,transparent);box-shadow:0 0 0 2px var(--tc)}
 .unit .lift{position:absolute;inset:0}
-.unit .spr{position:absolute;background-repeat:no-repeat;image-rendering:pixelated;transition:filter .2s}
+.unit .spr{position:absolute;background-repeat:no-repeat;image-rendering:pixelated}
 .unit.flip .spr{transform:scaleX(-1)}
+.unit .crown{position:absolute;left:50%;width:22px;height:14px;margin-left:-11px;z-index:2;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #3b2a1a) drop-shadow(1px 0 0 #3b2a1a) drop-shadow(-1px 0 0 #3b2a1a)}
 @keyframes spr{from{background-position:0 var(--ey)}to{background-position:var(--ex) var(--ey)}}
-.unit .hp{position:absolute;right:0;bottom:-2px;min-width:20px;height:20px;padding:0 4px;border-radius:6px;background:#141925;border:2px solid var(--tc);font:700 15px/16px var(--f-display);color:#fff;text-align:center;z-index:3}
-.unit .cap{position:absolute;left:0;bottom:-2px;height:20px;padding:0 5px 0 4px;border-radius:6px;background:#141925;border:2px solid #ffd76b;font:700 14px/16px var(--f-display);color:#ffd76b;z-index:3;display:flex;gap:3px;align-items:center}
-.unit .cap svg{width:10px;height:12px;fill:#ffd76b}
-.unit.done .spr{filter:grayscale(.85) brightness(.7)}
-.unit.done .ring{border-color:color-mix(in srgb,var(--tc) 45%,#555);box-shadow:none}
-.unit.sel .spr{filter:drop-shadow(2px 0 0 #fff3b0) drop-shadow(-2px 0 0 #fff3b0) drop-shadow(0 2px 0 #fff3b0) drop-shadow(0 -2px 0 #fff3b0)}
-.unit.hurt .spr{filter:brightness(2.6) saturate(.3)}
-.unit.hurt .lift{animation:hurt .42s steps(6)}
+.unit .hp{position:absolute;right:1px;bottom:0;min-width:20px;height:20px;padding:0 3px;background:#1c1410;box-shadow:0 0 0 2px var(--tc);font:700 16px/20px var(--f);color:#fff;text-align:center;z-index:3}
+.unit .cap{position:absolute;left:1px;bottom:0;height:20px;padding:0 4px;background:#1c1410;box-shadow:0 0 0 2px #ffd76b;font:700 14px/20px var(--f);color:#ffd76b;z-index:3}
+.unit .rank{position:absolute;left:0;top:-4px;z-index:3;font:700 13px/1 var(--f);color:#ffd76b;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
+.t0{--tc:var(--blue)} .t1{--tc:var(--red)} .t2{--tc:var(--neu)}
+.unit.done .spr{filter:grayscale(1) brightness(.62)}
+.unit.done .ring{box-shadow:0 0 0 2px #555;background:rgba(80,80,80,.35)}
+.unit.hurt .spr{filter:brightness(3) saturate(0)}
+.unit.hurt .lift{animation:hurt .4s steps(6)}
 @keyframes hurt{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}100%{transform:none}}
-.unit.dying .lift,.unit.dying .ring{animation:die .6s ease-in forwards}
+.unit.dying .lift,.unit.dying .ring{animation:die .55s ease-in forwards}
 @keyframes die{to{transform:translateY(6px) scale(.6);opacity:0}}
-.unit.fresh .lift{animation:spawn .5s var(--spring)}
-@keyframes spawn{from{transform:translateY(-30px) scale(.6);opacity:0}}
+.unit.fresh .lift{animation:spawn .45s var(--spring)}
+@keyframes spawn{from{transform:translateY(-26px) scale(.6);opacity:0}}
+.unit.hidden{display:none}
+.unit.lurk .lift{opacity:.55}
+.unit.boost .spr{filter:drop-shadow(0 0 3px #ffd76b) drop-shadow(0 0 6px #ffb020)}
 .fxs{position:absolute;background-repeat:no-repeat;image-rendering:pixelated}
 .proj{position:absolute;left:0;top:0;background-repeat:no-repeat;image-rendering:pixelated}
+.dmg{position:absolute;font:700 26px var(--f);color:#fff;text-shadow:0 3px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000;transform:translate(-50%,-50%);animation:dmg 1.05s var(--ease) forwards;white-space:nowrap}
+.dmg.heal{color:#8dff9e}.dmg.gold{color:#ffd76b}.dmg.cap{color:#ffd76b;font-size:20px}.dmg.crit{color:#ffb020;font-size:18px}
+@keyframes dmg{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}18%{opacity:1;transform:translate(-50%,-70%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-150%) scale(1)}}
 
-/* floating text */
-.dmg{position:absolute;font:800 24px var(--f-display);color:#fff;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.6);transform:translate(-50%,-50%);animation:dmg 1.1s var(--ease) forwards;white-space:nowrap}
-.dmg.heal{color:#7dffae}.dmg.gold{color:#ffd76b}.dmg.cap{color:#ffd76b;font-size:20px}
-@keyframes dmg{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}20%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+/* menus, forecast */
+.menu{position:absolute;z-index:700;display:flex;flex-direction:column;gap:2px;animation:menuin .16s var(--ease)}
+@keyframes menuin{from{opacity:0;transform:translateY(6px) scale(.96)}}
+.menu .pbtn{justify-content:flex-start;min-width:150px;font-size:16px}
+.menu .pbtn small{font-size:12px;font-weight:500;color:#2d5a78;margin-left:auto;padding-left:10px}
+.rmenu{position:absolute;z-index:700;width:300px;padding:4px 6px 6px;animation:menuin .16s var(--ease)}
+.rmenu h4{margin:0 0 4px;text-align:center}
+.rmenu .r{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;width:100%;padding:3px 6px;border:0;background:transparent;text-align:left;color:var(--ink)}
+.rmenu .r:hover:not(:disabled){background:rgba(255,255,255,.25)}
+.rmenu .r:disabled{opacity:.4}
+.rmenu .r b{display:block;font-size:16px}.rmenu .r small{display:block;font-size:12px;color:var(--ink2)}
+.rmenu .r .ico{width:44px;height:44px;background-repeat:no-repeat;image-rendering:pixelated}
+.rmenu .r .pr{font-weight:700;font-size:17px;white-space:nowrap}
+.fc{position:absolute;z-index:690;pointer-events:none;transform:translate(-50%,-100%);padding:0 6px;text-align:center;min-width:170px;font-size:14px}
+.fc .n{font-size:24px;font-weight:700}
+.fc .k{display:inline-block;margin-top:2px;padding:1px 6px;background:#ffb020;color:#2b1d12;font-weight:700;font-size:12px}
+.fc .c{color:var(--ink2)}
 
-/* menus */
-.menu{position:absolute;z-index:700;display:flex;flex-direction:column;gap:3px;padding:6px;border-radius:12px;background:rgba(16,21,32,.97);border:1px solid #3a4866;box-shadow:0 12px 30px rgba(0,0,0,.55);animation:menuin .2s var(--ease);min-width:150px}
-@keyframes menuin{from{opacity:0;transform:translateY(6px) scale(.95)}}
-.menu h4{margin:2px 8px 4px;font:700 14px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
-.menu button{cursor:pointer;text-align:left;border:0;background:transparent;padding:7px 12px;border-radius:8px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:10px}
-.menu button:hover:not(:disabled){background:#26324a}
-.menu button.main{background:#2b3a58}
-.menu button:disabled{opacity:.4;cursor:default}
-.menu small{display:block;color:var(--muted);font-weight:500;font-size:12px}
-.menu .price{margin-left:auto;padding-left:12px;font:700 16px var(--f-display);display:flex;align-items:center;gap:5px}
-.menu .ico{width:40px;height:40px;flex:none;background-repeat:no-repeat;image-rendering:pixelated;border-radius:8px;background-color:#1e2838}
-.fc{position:absolute;z-index:690;pointer-events:none;padding:6px 10px;border-radius:10px;background:rgba(16,21,32,.95);border:1px solid #4b5a7a;font-size:13px;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 8px 20px rgba(0,0,0,.5)}
-.fc b{font:700 18px var(--f-display)}
+/* banners and overlays */
+.banner{position:fixed;left:0;right:0;top:40%;z-index:900;pointer-events:none;display:flex;justify-content:center}
+.banner .rib{height:64px;border-width:0 52px;border-image-width:0 64px;font-size:34px;padding:0 20px 6px;animation:banner 1.6s var(--ease) forwards;flex-direction:column;gap:2px}
+.banner .rib small{font-size:15px;font-weight:600;opacity:.95}
+@keyframes banner{0%{transform:translateX(-70vw);opacity:0}18%{transform:none;opacity:1}82%{transform:none;opacity:1}100%{transform:translateX(70vw);opacity:0}}
+.overlay{position:fixed;inset:0;z-index:940;display:grid;place-items:center;padding:16px;background:rgba(8,10,14,.7);overflow:auto}
+.dlg{width:min(760px,100%);padding:10px 14px 12px;animation:menuin .25s var(--spring)}
+.dlg h2{margin:0;text-align:center}
+.dlg h2 .rib{font-size:24px;height:40px;border-image-width:0 40px;border-width:0 34px}
+.dlg .lead{text-align:center;color:var(--ink2);margin:6px 0 8px;font-size:15px}
+.dlg h4{margin:10px 0 4px;font-size:14px;letter-spacing:.08em;color:var(--ink2);text-transform:uppercase}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{border:0;background:rgba(255,255,255,.18);padding:8px;text-align:left;color:var(--ink);display:flex;gap:8px;align-items:center;box-shadow:inset 0 0 0 2px rgba(59,42,26,.35)}
+.card:hover{background:rgba(255,255,255,.3)}
+.card.on{background:rgba(255,236,170,.6);box-shadow:inset 0 0 0 3px #b8860b}
+.card b{display:block;font-size:16px}.card small{display:block;font-size:12px;color:var(--ink2);line-height:1.2}
+.card canvas{width:96px;height:auto;flex:none;image-rendering:pixelated;box-shadow:0 0 0 2px #3b2a1a}
+.card .ico{width:52px;height:52px;flex:none;background:url(esc/ui/box_b.png) center/100% 100% no-repeat;image-rendering:pixelated;position:relative;overflow:hidden}
+.card .ico i{position:absolute;inset:0;background-repeat:no-repeat;image-rendering:pixelated}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.field{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.field input{flex:1;min-width:130px;height:36px;padding:0 10px;border:0;box-shadow:inset 0 0 0 3px #3b2a1a;background:#fff6e0;color:var(--ink);font:700 18px var(--f);letter-spacing:.15em;text-transform:uppercase}
+.netmsg{font-size:13px;color:var(--ink2);margin-top:6px;min-height:16px}
+.netmsg a{color:var(--ink)}
+.codex{columns:2;column-gap:20px;font-size:14px}
+.codex p{margin:0 0 7px;break-inside:avoid}
+.codex b{color:#7a3a10}
+.utable{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+.utable td,.utable th{padding:3px 4px;border-bottom:1px solid rgba(59,42,26,.25);text-align:left}
+.status{position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:800;padding:2px 8px;font-size:14px;text-align:center;pointer-events:auto;max-width:94vw}
+.status .pbtn{margin-left:8px;height:28px}
+.toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:960;padding:2px 10px;font-size:15px;text-align:center;animation:menuin .2s var(--ease);max-width:92vw}
+.dots i{display:inline-block;width:6px;height:6px;margin:0 2px;background:var(--ink2);animation:dot 1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{50%{transform:translateY(-4px);opacity:.5}}
+.endbox{text-align:center;width:min(440px,100%)}
+.endbox h2 .rib{font-size:30px;height:56px;border-image-width:0 56px;border-width:0 46px}
+.endbox p{margin:10px 0 4px}
 
-/* banner */
-.banner{position:fixed;left:0;right:0;top:36%;z-index:900;pointer-events:none;display:flex;justify-content:center}
-.banner div{padding:14px 60px;font:700 44px/1 var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,transparent,var(--tc) 18%,var(--tc) 82%,transparent);text-shadow:0 3px 0 rgba(0,0,0,.35);animation:banner 1.7s var(--ease) forwards;text-align:center}
-.banner small{display:block;font:600 16px var(--f-body);letter-spacing:.04em;opacity:.95;margin-top:6px;text-transform:none}
-@keyframes banner{0%{transform:translateX(-60vw);opacity:0}20%{transform:none;opacity:1}80%{transform:none;opacity:1}100%{transform:translateX(60vw);opacity:0}}
-
-/* info */
-.info{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;margin-top:4px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:104px}
-.card h3{margin:0 0 6px;font:700 14px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
-.card .row{display:flex;gap:12px;align-items:center}
-.card .stars{color:#ffd66b;letter-spacing:2px}
-.card .muted{color:var(--muted);font-size:13px}
-.ucard .pic{width:64px;height:64px;flex:none;border-radius:12px;background-color:#1e2838;background-repeat:no-repeat;image-rendering:pixelated;box-shadow:inset 0 0 0 2px var(--tc)}
-.st{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:2px 0}
-.st b{color:var(--fg)}
-.tag{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line);font-size:12px;color:var(--fg);margin:2px 4px 0 0}
-.tag.good{border-color:#2f7a4a;color:#8ff0b0}.tag.bad{border-color:#7a2f2f;color:#ffaaaa}
-details.rules{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-details.rules summary{cursor:pointer;font:700 15px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
-details.rules ul{margin:8px 0 2px;padding-left:20px;color:#cdd3df;font-size:14px}
-details.rules li{margin:3px 0}
-.credit{color:var(--muted);font-size:12px;margin-top:10px}
-.credit a{color:var(--muted)}
-
-/* end */
-.endov{position:fixed;inset:0;z-index:950;display:grid;place-items:center;background:rgba(5,8,14,.7);animation:fade .4s ease}
-@keyframes fade{from{opacity:0}}
-.endov .box{text-align:center;padding:30px 44px;border-radius:18px;background:linear-gradient(180deg,#1a2234,#0e131d);border:2px solid var(--tc);box-shadow:0 0 60px color-mix(in srgb,var(--tc) 45%,transparent);animation:menuin .5s var(--spring)}
-.endov h2{margin:0;font:700 52px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--tc)}
-.endov p{color:var(--muted)}
-/* veterans, Baron's blessing, the brush */
-.unit .rank{position:absolute;left:-2px;top:-6px;z-index:3;font:700 13px/1 var(--f-display);color:#ffd76b;letter-spacing:-1px;text-shadow:0 1px 0 #000,0 0 3px #000,1px 0 0 #000,-1px 0 0 #000}
-.unit.buff .ring{border-color:#c084fc;box-shadow:0 0 12px #a855f7,0 0 4px #a855f7 inset}
-.unit.buff .spr{filter:drop-shadow(0 0 4px rgba(192,132,252,.85))}
-.unit.buff.done .spr{filter:grayscale(.85) brightness(.7) drop-shadow(0 0 4px rgba(192,132,252,.6))}
-.unit.hidden{display:none}
-.unit.lurk .lift{opacity:.6}
-.unit.lurk .ring{border-style:dashed}
-.tb{--tc:#a855f7;--td:#6b21a8}
-.unit.tb .ring{left:2px;right:2px;height:20px;bottom:0}
-.side .chip{padding:2px 8px;border-radius:999px;background:#3b1d5c;border:1px solid #a855f7;color:#e9d5ff;font:700 13px var(--f-display);letter-spacing:.04em;white-space:nowrap}
-.side .nm .who{display:block;font-size:11px;letter-spacing:.1em;color:var(--muted)}
-.dmg.crit{color:#ffd76b;font-size:18px;letter-spacing:.06em;text-transform:uppercase}
-.fc .ctag{display:inline-block;padding:0 6px;border-radius:5px;background:#ffd76b;color:#141925;font:700 13px var(--f-display);text-transform:uppercase;letter-spacing:.06em}
-.crit-t{color:#ffd76b}
-.card h3 .rk{color:#ffd76b;letter-spacing:0}
-.btn:disabled,.btn.idle{opacity:.45;cursor:default}
-.btn.gold.idle{animation:none}
-/* status bars and toast */
-.status{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 6px;padding:7px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-weight:600;max-width:560px}
-.status .dots i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--gold);animation:dot 1s ease-in-out infinite}
-.status .dots i:nth-child(2){animation-delay:.15s}.status .dots i:nth-child(3){animation-delay:.3s}
-@keyframes dot{50%{transform:translateY(-5px);opacity:.5}}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:960;padding:10px 18px;border-radius:12px;background:rgba(16,21,32,.97);border:1px solid var(--tc);box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 18px color-mix(in srgb,var(--tc) 35%,transparent);font-weight:600;animation:menuin .25s var(--ease);max-width:min(560px,92vw);text-align:center}
-/* launcher */
-.launch{position:fixed;inset:0;z-index:940;display:grid;place-items:center;padding:16px;background:rgba(5,8,14,.78);backdrop-filter:blur(4px);overflow:auto}
-.lbox{position:relative;width:min(720px,100%);padding:22px 24px 20px;border-radius:18px;background:linear-gradient(180deg,#18202f,#0f141e);border:1px solid #33415c;box-shadow:0 24px 70px rgba(0,0,0,.6);animation:menuin .3s var(--spring)}
-.lbox h2{margin:0 0 4px;font:700 34px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(90deg,#c8aa6e,#f0e6d2,#c8aa6e);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lbox .lsub{color:var(--muted);margin:0 0 14px;font-size:14px}
-.lsec{margin:12px 0}
-.lsec h4{margin:0 0 6px;font:700 13px var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-.seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button,.mapc{cursor:pointer;border:1px solid var(--line);background:var(--panel-2);border-radius:12px;padding:9px 14px;font-weight:700;text-align:left;transition:border-color .15s,background .15s,transform .15s var(--ease)}
-.seg button small,.mapc small,.lfoot .btn small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
-.seg button:hover,.mapc:hover{background:#223049}
-.seg button.on,.mapc.on{border-color:var(--gold);background:#2a2a22;box-shadow:0 0 0 1px var(--gold)}
-.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.mapc{display:flex;flex-direction:column;gap:8px;padding:10px}
-.mapc canvas{width:100%;height:auto;border-radius:6px;image-rendering:pixelated;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
-.lfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
-.lfoot .btn{padding:10px 18px}
-.lx{position:absolute;right:12px;top:10px;border:0;background:transparent;color:var(--muted);font-size:26px;cursor:pointer;line-height:1;padding:4px 8px}
-.lx:hover{color:var(--fg)}
-.field{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.field input{flex:1;min-width:140px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e141f;color:var(--fg);font:700 18px var(--f-display);letter-spacing:.12em;text-transform:uppercase}
-.netmsg{color:var(--muted);font-size:13px;margin-top:6px;min-height:18px}
-.netmsg b{color:var(--fg)}
-.codebig{font:700 34px/1 var(--f-display);letter-spacing:.2em;color:#f0e6d2}
-@media (max-width:600px){.maps{grid-template-columns:1fr}.mapc{flex-direction:row;align-items:center}.mapc canvas{width:110px;flex:none}}
-/* the Baron: official model on the board, official splash for the big moments */
-.unit.tb .boss{position:absolute;left:50%;bottom:6px;width:112px;margin-left:-56px;transform-origin:50% 100%;animation:breathe 2.6s ease-in-out infinite;filter:drop-shadow(0 6px 5px rgba(0,0,0,.5));pointer-events:none}
-.unit.tb:not(.noimg) .spr{display:none}
-.unit.tb.noimg .boss{display:none}
-.unit.tb.roar .boss{animation:roar .6s ease-out}
-.unit.tb.hurt .boss{filter:brightness(2.2) saturate(.4)}
-@keyframes breathe{50%{transform:scale(1.03,1.05)}}
-@keyframes roar{40%{transform:scale(1.18) translateY(-6px);filter:brightness(1.4) drop-shadow(0 0 12px #c084fc)}}
-.side .chip img{width:18px;height:18px;border-radius:5px;vertical-align:-4px;margin-right:5px}
-.splash{position:fixed;left:0;right:0;top:30%;z-index:910;pointer-events:none;display:flex;justify-content:center}
-.splash .sp-in{width:min(980px,96vw);height:170px;border-radius:16px;background-size:cover;background-position:center 35%;border:2px solid var(--tc);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px color-mix(in srgb,var(--tc) 40%,transparent);display:flex;flex-direction:column;justify-content:center;padding:0 34px;animation:splash 2.9s var(--ease) forwards}
-.splash b{font:700 40px/1.05 var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.4)}
-.splash small{font:600 17px var(--f-body);color:#f0e6d2;margin-top:6px}
-.splash.t2 .sp-in{border-color:#a855f7}
-@keyframes splash{0%{opacity:0;transform:translateY(20px) scale(.96)}12%{opacity:1;transform:none}85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
-.lhero{margin:-22px -24px 6px;padding:26px 24px 14px;border-radius:18px 18px 0 0;background-size:cover;background-position:center 30%;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end}
-.lhero .lsub{color:#d6dbe6;margin-bottom:0}
-.endov{background-size:cover;background-position:center}
-@media (max-width:600px){.splash b{font-size:28px}.splash .sp-in{height:140px;padding:0 20px}}
-@media (max-width:760px){.info{grid-template-columns:1fr}h1{font-size:28px}.side .own,.side .inc{display:none}.side{gap:8px;padding:8px 10px}.side .nm{min-width:0;font-size:17px}.side .g{font-size:19px;white-space:nowrap}}
+@media (max-width:820px){
+  .top{grid-template-columns:1fr 1fr;grid-template-areas:"a b" "m m"}
+  .team.t0{grid-area:a}.team.t1{grid-area:b}.mid{grid-area:m;flex-direction:row;justify-content:center}
+  .team{min-height:0;padding:2px 4px}.team .por{width:44px;height:44px}.team .inc,.team .grv b{display:none}
+  .bottom{grid-template-columns:1fr auto}.bottom #tinfo{display:none}
+  .info{min-height:76px}.cards{grid-template-columns:1fr}.codex{columns:1}
+  .status{top:150px}
+}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
 </style></head><body>
-<div class="wrap">
-  <header class="top">
-    <div><h1>Escarmouche</h1><div class="sub" id="sub">Détruis le Nexus adverse</div></div>
-    <div class="turn"><span class="day" id="day">Jour 1</span><button class="btn snd" id="newgame" type="button">Partie</button><button class="btn snd" id="mute" type="button" title="Couper ou remettre le son">Son</button><button class="btn gold" id="endturn" type="button">Fin du tour</button></div>
-  </header>
-  <div class="sides"><div class="side t0" id="side0"></div><div class="side t1" id="side1"></div></div>
-  <div class="status" id="aibar" hidden><span class="dots"><i></i><i></i><i></i></span>L’IA joue son tour…</div>
-  <div class="status" id="netbar" hidden></div>
-  <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="board" id="board">
-    <div class="tiles" id="tiles"></div><div class="marks" id="marks"></div><div class="units" id="units"></div><div class="fx" id="fx"></div><div class="hit" id="hit"></div>
-  </div></div></div>
-  <div class="info">
-    <div class="card" id="tcard"><h3>Terrain</h3><div class="muted">Survole une case.</div></div>
-    <div class="card ucard" id="ucard"><h3>Unité</h3><div class="muted">Clique une de tes unités pour la déplacer, ou ton Nexus pour recruter.</div></div>
+<div id="app">
+  <div class="top">
+    <div class="team wood t0" id="side0"></div>
+    <div class="mid"><span class="rib" id="dayrib">Jour 1</span><div class="tools"><button class="ibtn" id="bmenu" type="button" title="Partie"><img src="esc/ui/ic02.png" alt="Partie"></button><button class="ibtn" id="bcodex" type="button" title="Règles"><img src="esc/ui/ic08.png" alt="Règles"></button><button class="ibtn" id="mute" type="button" title="Son"><img src="esc/ui/ic_sound.png" alt="Son"></button></div></div>
+    <div class="team wood t1" id="side1"></div>
   </div>
-  <details class="rules" id="rules"><summary>Règles</summary><ul>
-    <li><b>But :</b> détruire le Nexus adverse. Il est invulnérable tant qu’une de ses tourelles tient debout.</li>
-    <li><b>Or :</b> au début de ton tour, tu touches 1 000 PO pour ton Nexus, 1 000 par maison et 2 000 par mine d’or que tu possèdes.</li>
-    <li><b>Recruter :</b> clique ton Nexus (l’unité apparaît à côté) ou un campement à toi (elle apparaît dessus). Une nouvelle unité ne joue qu’au tour suivant.</li>
-    <li><b>Capturer :</b> le sbire et le guerrier peuvent capturer maisons, mines et campements. Chaque tour passé dessus retire autant de points que leurs PV (sbire ×1,5) ; à 0 sur 20, le bâtiment est à toi. S’ils partent ou meurent, la capture repart de zéro.</li>
-    <li><b>Tourelles :</b> au début de ton tour, chacune de tes tourelles tire sur l’ennemi le plus faible à 2 cases ou moins (−2 PV).</li>
-    <li><b>Soins :</b> tes unités sur tes maisons et campements récupèrent 2 PV au début de ton tour.</li>
-    <li><b>Buissons :</b> une unité dans un buisson est invisible pour l’adversaire, sauf s’il a une unité juste à côté ou une tourelle à 2 cases. Si tu lui fonces dessus sans la voir, ton unité s’arrête juste avant : embuscade, son tour est fini.</li>
-    <li><b>Baron :</b> il attend au centre de la carte. Il riposte fort au contact et frappe (−2 PV) ceux qui restent à côté de lui au début de leur tour. Le camp qui l’achève gagne +20 % de dégâts pendant 3 tours. Il revient cinq jours après.</li>
-    <li><b>Camps de la jungle :</b> tuer un mouton rapporte 1 000 PO. Il revient trois jours plus tard.</li>
-    <li><b>Rangs :</b> une unité qui tue un ennemi (ou le Baron) gagne un rang ★, jusqu’à 3. Chaque rang ajoute +10 % de dégâts.</li>
-    <li><b>Critiques (×1,5) :</b> sbire en meute (un autre allié touche déjà la cible) · guerrier contre une unité postée sur un bâtiment · archer qui tire sans avoir bougé · gobelin à torche depuis une forêt ou un buisson · dynamiteur à 3 cases.</li>
-    <li><b>Combat :</b> les dégâts baissent avec les PV de l’attaquant et la défense du terrain (★). Le défenseur riposte au contact s’il survit, sauf le dynamiteur, qui ne peut pas bouger et tirer le même tour.</li>
-    <li><b>Tonneau explosif :</b> il explose sur les 4 cases autour de lui, alliés compris, et disparaît.</li>
-    <li><kbd>Échap</kbd> ou clic droit pour annuler.</li>
-  </ul></details>
-  <p class="credit">Graphismes : <a href="https://pixelfrog-assets.itch.io/tiny-swords" target="_blank" rel="noopener">Tiny Swords</a> (ancienne version, Pixel Frog, CC0) · bruitages : <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0).</p>
+  <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="board" id="board">
+    <div class="tiles" id="tiles"></div><div class="marks" id="marks"></div><div class="units" id="units"></div><div class="fx" id="fx"></div><div class="cursor" id="cursor" hidden></div><div class="hit" id="hit"></div>
+  </div></div></div>
+  <div class="bottom">
+    <div class="info wood" id="tinfo"></div>
+    <div class="info wood" id="uinfo"></div>
+    <div class="end"><button class="pbtn big" id="endturn" type="button">Fin du tour</button></div>
+  </div>
 </div>
-<div class="toast" id="toast" hidden></div>
-<div class="launch" id="launch" hidden><div class="lbox">
-  <button class="lx" id="lclose" type="button" aria-label="Fermer" hidden>×</button>
-  <div class="lhero" id="lhero"><h2>Escarmouche</h2><p class="lsub">Capture, recrute, et fais tomber le Nexus adverse.</p></div>
-  <div class="lsec"><h4>Mode</h4><div class="seg" id="lmode"><button type="button" data-v="ai">Contre l’IA<small>tu joues Bleu</small></button><button type="button" data-v="local">Deux joueurs<small>sur le même écran</small></button><button type="button" data-v="online">En ligne<small>contre un pote</small></button></div></div>
-  <div class="lsec" id="lai"><h4>Difficulté</h4><div class="seg" id="ldiff"><button type="button" data-v="easy">Facile<small>joue au hasard, ne se méfie de rien</small></button><button type="button" data-v="normal">Normal<small>calcule les risques</small></button></div></div>
-  <div class="lsec" id="lonline" hidden></div>
-  <div class="lsec" id="lmapsec"><h4>Carte</h4><div class="maps" id="lmaps"></div></div>
-  <div class="lfoot"><button class="btn" id="lresume" type="button" hidden>Reprendre</button><button class="btn gold" id="lgo" type="button">Lancer la partie</button></div>
+<div class="status wood" id="aibar" hidden><span class="dots"><i></i><i></i><i></i></span> L’adversaire réfléchit…</div>
+<div class="status wood" id="netbar" hidden></div>
+<div class="toast wood" id="toast" hidden></div>
+<div class="overlay" id="launch" hidden><div class="dlg wood">
+  <h2><span class="rib">Escarmouche</span></h2>
+  <p class="lead">Prends les villages, recrute dans tes casernes, et abats la place forte ou le commandant adverse.</p>
+  <h4>Mode</h4><div class="opts" id="lmode"><button class="pbtn" type="button" data-v="ai">Contre l’ordinateur</button><button class="pbtn" type="button" data-v="local">À deux, même écran</button><button class="pbtn" type="button" data-v="online">En ligne</button></div>
+  <div id="lai"><h4>Difficulté</h4><div class="opts" id="ldiff"><button class="pbtn" type="button" data-v="easy">Facile</button><button class="pbtn" type="button" data-v="normal">Normal</button></div></div>
+  <div id="lonline" hidden></div>
+  <h4 id="lcmd0h">Ton commandant</h4><div class="cards" id="lcmd0"></div>
+  <div id="lcmd1w"><h4>Commandant rouge</h4><div class="cards" id="lcmd1"></div></div>
+  <h4>Carte</h4><div class="cards" id="lmaps"></div>
+  <div class="foot"><button class="pbtn" id="lclose" type="button" hidden>Retour</button><button class="pbtn" id="lresume" type="button" hidden>Reprendre</button><button class="pbtn big" id="lgo" type="button">Jouer</button></div>
+</div></div>
+<div class="overlay" id="codex" hidden><div class="dlg wood">
+  <h2><span class="rib">Règles</span></h2>
+  <div class="codex" id="codexbody"></div>
+  <div class="foot"><button class="pbtn big" id="codexclose" type="button">Compris</button></div>
 </div></div>
 <script>
 (function(){
@@ -256,150 +243,146 @@ var $ = function(id){ return document.getElementById(id); };
 var TEAM = ["Bleu", "Rouge", "Neutre"];
 
 /* ---------- maps ----------
-   . plaine · s chemin · f forêt · m falaise · h buissons · w eau · b pont · B antre du Baron
-   N Nexus · T tourelle · V maison · G mine d'or · C campement · p camp de moutons.
-   Only the top half is written: the bottom half is the same rows turned around (red gets the mirror of blue).
-   The middle row reads the same both ways, and the Baron sits on the centre tile. */
+   . plaine · s route · f forêt · m montagne · h buissons · w eau · b pont
+   K place forte · R caserne (bleu) — mirrored to k / r for red · X caserne neutre · V village · G mine d'or
+   Only the top half is written; the bottom half is the same rows turned around, so both sides are equal. */
 var MAPS = {
-  faille: {n: "La Faille", d: "15 × 9 · trois ponts, le Baron sur l’îlot du milieu", W: 15, H: 9,
-    top: ["mf..Thwww.f..Gm", ".Nssssbbbsss...", "Ts.hf.wwwC..f..", ".s.fV.www.p.f.h", "fs.f.hbBbh.f.sf"],
-    start: [["war", 2, 1], ["pawn", 1, 2], ["arch", 2, 2]]},
-  ilot: {n: "Petite île", d: "11 × 7 · parties rapides", W: 11, H: 7,
-    top: ["mNT.fw.h.G.", ".ssssbs.f..", "V.h.fw.C.p.", "f.s..B..s.f"],
-    start: [["war", 2, 1], ["pawn", 1, 1], ["arch", 0, 1]]},
-  rivieres: {n: "Deux rivières", d: "17 × 11 · grande carte, deux rivières à franchir", W: 17, H: 11,
-    top: ["m.f.Tw.f.h.w.f.Gm", ".Nsssbss..Vw..h..", "Ts.h.w.f.C.w.p.f.", ".s.Vfw..m..bss...", "fs...wh..f.w..f..", ".s.f.b.hBh.b.f.s."],
-    start: [["war", 2, 1], ["pawn", 1, 2], ["arch", 2, 2]]}
+  gue: {n: "Le Gué", d: "15 × 9 · une rivière, trois ponts", W: 15, H: 9,
+    top: ["mm.V.f.w.f..G.m", ".KRsss.b..f.V..", "..s.f.hw..X..f.", "V.s..f.w.h..f..", "f.ss.h.b.h.ss.f"],
+    start: [["cmd", 2, 2], ["mil", 3, 2], ["mil", 1, 2]]},
+  ile: {n: "Petite île", d: "11 × 7 · parties rapides", W: 11, H: 7,
+    top: ["m.V..w.f.G.", ".KR.sbs..V.", "..s.fw.X.f.", "fV.s.b.s.Vf"],
+    start: [["cmd", 2, 2], ["mil", 1, 2], ["mil", 3, 1]]},
+  rivieres: {n: "Deux rivières", d: "17 × 11 · grande carte", W: 17, H: 11,
+    top: ["mm.V.w.f.h.w.f.Gm", ".KRssbs..V.w..V..", "..s.fw.f.X.w.f...", "V.s..w.h.m.b.s..f", "f.s.hw..f..w.h.V.", ".ss..b.h.h.b..ss."],
+    start: [["cmd", 2, 2], ["mil", 1, 2], ["mil", 3, 1]]}
 };
-var MAP_ORDER = ["faille", "ilot", "rivieres"];
+var MAP_ORDER = ["gue", "ile", "rivieres"];
 function buildMap(id){
-  var m = MAPS[id], rows = m.top.slice(), swap = function(c){ return c === "T" ? "t" : c === "N" ? "n" : c; };
+  var m = MAPS[id], rows = m.top.slice(), swap = function(c){ return c === "K" ? "k" : c === "R" ? "r" : c; };
   for (var y = m.top.length - 2; y >= 0; y--) rows.push(m.top[y].split("").reverse().map(swap).join(""));
   return rows;
 }
 var W = 15, H = 9, MAP = [];
+/* terrain: defence in shields (−10 % damage each), movement cost per kind of walker */
 var TER = {
   ".": {n: "Plaine", def: 1, cost: {foot: 1, agile: 1, roll: 1}},
-  "p": {n: "Camp de la jungle", def: 1, cost: {foot: 1, agile: 1, roll: 1}},
-  "B": {n: "Antre du Baron", def: 1, cost: {foot: 1, agile: 1, roll: 1}},
-  "s": {n: "Chemin", def: 0, cost: {foot: 1, agile: 1, roll: 1}},
+  "s": {n: "Route", def: 0, cost: {foot: 1, agile: 1, roll: 1}},
   "f": {n: "Forêt", def: 2, cost: {foot: 2, agile: 1, roll: 2}},
-  "m": {n: "Falaise", def: 4, cost: {foot: 3, agile: 2, roll: 99}},
-  "h": {n: "Buissons", def: 2, cost: {foot: 1, agile: 1, roll: 1}, hide: 1},
+  "m": {n: "Montagne", def: 3, cost: {foot: 3, agile: 2, roll: 99}},
+  "h": {n: "Buissons", def: 1, cost: {foot: 1, agile: 1, roll: 1}, hide: 1},
   "w": {n: "Eau", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
   "b": {n: "Pont", def: 0, cost: {foot: 1, agile: 1, roll: 1}},
-  "V": {n: "Maison", def: 3, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 1000, heal: 1},
-  "G": {n: "Mine d’or", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 2000},
-  "C": {n: "Campement", def: 3, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, heal: 1, make: 1},
-  "T": {n: "Tourelle", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
-  "t": {n: "Tourelle", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
-  "N": {n: "Nexus", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
-  "n": {n: "Nexus", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
-  "R": {n: "Ruines", def: 1, cost: {foot: 1, agile: 1, roll: 1}}
+  "V": {n: "Village", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 100, heal: 1},
+  "G": {n: "Mine d’or", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 200},
+  "R": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 100, heal: 1, make: 1, own: 0},
+  "r": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 100, heal: 1, make: 1, own: 1},
+  "X": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 100, heal: 1, make: 1},
+  "K": {n: "Place forte", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
+  "k": {n: "Place forte", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
+  "Z": {n: "Ruines", def: 1, cost: {foot: 1, agile: 1, roll: 1}}
 };
 function M(x, y){ return x < 0 || y < 0 || x >= W || y >= H ? null : MAP[y][x]; }
 function key(x, y){ return x + "," + y; }
-function ter(x, y){ var s = stAt(x, y); if (s && s.hp <= 0) return TER.R; return TER[M(x, y)]; }
+function ter(x, y){ var s = stAt(x, y); if (s && s.hp <= 0) return TER.Z; return TER[M(x, y)]; }
 
-/* ---------- units ---------- */
+/* ---------- units ----------
+   Six troops (one sheet each in the pack) and three commanders. Each troop has its Wargroove-style critical:
+   when the condition holds, the hit does ×1,5. Damage is the base % below, scaled by the attacker's health,
+   minus 10 % per shield of the defender's tile. */
 var KIND = {
-  pawn:  {n: "Sbire", cost: 1000, mv: 3, cls: "foot", rng: [1, 1], cap: 1.5, desc: "Pas cher. Capture vite les bâtiments (×1,5).", good: "Capture", bad: "Combat", crit: "en meute : un autre allié touche déjà la cible"},
-  war:   {n: "Guerrier", cost: 2000, mv: 4, cls: "foot", rng: [1, 1], cap: 1, desc: "Solide au contact, capture les bâtiments.", good: "Polyvalent", bad: "Tourelles", crit: "contre une unité postée sur un bâtiment"},
-  arch:  {n: "Archer", cost: 2500, mv: 4, cls: "foot", rng: [1, 2], desc: "Tire à 1 ou 2 cases, même après avoir bougé.", good: "Distance", bad: "Gobelins", crit: "s’il tire sans avoir bougé"},
-  torch: {n: "Gobelin à torche", cost: 2500, mv: 5, cls: "agile", rng: [1, 1], desc: "Très rapide, file à travers forêts et falaises. Brûle archers et dynamiteurs.", good: "Raids", bad: "Guerriers", crit: "s’il frappe depuis une forêt ou un buisson"},
-  tnt:   {n: "Dynamiteur", cost: 4000, mv: 3, cls: "foot", rng: [2, 3], ind: 1, desc: "Lance sa dynamite à 2 ou 3 cases. Ne peut pas bouger et tirer le même tour, ni riposter.", good: "Bâtiments", bad: "Contact", crit: "à 3 cases, sa portée maximale"},
-  barrel:{n: "Tonneau explosif", cost: 1500, mv: 5, cls: "roll", rng: null, blast: 1, desc: "N’attaque pas : il explose sur les 4 cases autour (alliés compris) et disparaît.", good: "Groupes, tourelles", bad: "Falaises"},
-  sheep: {n: "Mouton", cost: 0, mv: 0, cls: "foot", rng: null, desc: "Camp de la jungle. Le tuer rapporte 1 000 PO ; il revient trois jours plus tard.", good: "", bad: ""},
-  baron: {n: "Baron Nashor", cost: 0, mv: 0, cls: "foot", rng: [1, 1], desc: "Monstre neutre. Riposte fort au contact et frappe ceux qui restent à côté de lui. Le camp qui l’achève gagne +20 % de dégâts pendant 3 tours. Il revient cinq jours plus tard.", good: "", bad: ""}
+  mil: {n: "Milicien", sp: "pawn", cost: 100, mv: 4, cls: "foot", rng: [1, 1], cap: 1, role: "Capture, pas cher", crit: "à côté de son commandant"},
+  pil: {n: "Pillard", sp: "torch", cost: 150, mv: 5, cls: "agile", rng: [1, 1], role: "Rapide, passe partout", crit: "si un autre pillard touche déjà la cible"},
+  epe: {n: "Épéiste", sp: "war", cost: 250, mv: 3, cls: "foot", rng: [1, 1], cap: 1, role: "Solide, tient la ligne", crit: "collé à un autre épéiste"},
+  arc: {n: "Archer", sp: "arch", cost: 450, mv: 4, cls: "foot", rng: [2, 3], role: "Tire à 2–3 cases", crit: "s’il n’a pas bougé ce tour"},
+  art: {n: "Artificier", sp: "tnt", cost: 800, mv: 4, cls: "foot", rng: [2, 4], ind: 1, role: "Siège : tire ou bouge", crit: "à 4 cases, sa portée maximale"},
+  ton: {n: "Tonneau", sp: "barrel", cost: 300, mv: 6, cls: "roll", rng: null, blast: 1, role: "Explose autour de lui", crit: ""},
+  cmdE: {n: "Sire Edric", sp: "war", cmd: 1, cost: 0, mv: 4, cls: "foot", rng: [1, 1], cap: 1, role: "Commandant", groove: "rally"},
+  cmdL: {n: "Dame Lyra", sp: "arch", cmd: 1, cost: 0, mv: 4, cls: "foot", rng: [1, 2], cap: 1, role: "Commandante", groove: "volley"},
+  cmdG: {n: "Grok", sp: "torch", cmd: 1, cost: 0, mv: 5, cls: "agile", rng: [1, 1], cap: 1, role: "Commandant", groove: "frenzy"}
 };
-var ORDER = ["pawn", "war", "arch", "torch", "tnt", "barrel"];
-/* base damage (%), attacker at full health, defender on bare ground; "st" = turrets and Nexus */
+var CMDS = ["cmdE", "cmdL", "cmdG"];
+var GROOVE = {
+  rally: {n: "Ralliement", d: "Soigne de 3 PV toutes ses unités à 2 cases ou moins, lui compris."},
+  volley: {n: "Pluie de flèches", d: "Vise une case à 5 cases ou moins : −3 PV aux ennemis sur la croix de 5 cases."},
+  frenzy: {n: "Frénésie", d: "Ses unités à 2 cases ou moins qui ont déjà joué peuvent rejouer ce tour."}
+};
+var ORDER = ["mil", "pil", "epe", "arc", "art", "ton"];
+function grp(k){ return KIND[k] && KIND[k].cmd ? "cmd" : k; }
 var DMG = {
-  pawn:  {pawn: 55, war: 25, arch: 45, torch: 35, tnt: 50, barrel: 60, sheep: 70, baron: 15, st: 15},
-  war:   {pawn: 75, war: 55, arch: 70, torch: 65, tnt: 75, barrel: 80, sheep: 90, baron: 30, st: 30},
-  arch:  {pawn: 70, war: 45, arch: 55, torch: 45, tnt: 70, barrel: 90, sheep: 90, baron: 25, st: 20},
-  torch: {pawn: 80, war: 40, arch: 85, torch: 55, tnt: 85, barrel: 70, sheep: 95, baron: 30, st: 40},
-  tnt:   {pawn: 85, war: 70, arch: 85, torch: 75, tnt: 80, barrel: 90, sheep: 95, baron: 40, st: 65},
-  baron: {pawn: 60, war: 60, arch: 60, torch: 60, tnt: 60, barrel: 60, sheep: 0, baron: 0, st: 0}
+  mil: {mil: 55, pil: 45, epe: 30, arc: 60, art: 65, ton: 70, cmd: 10, st: 20},
+  pil: {mil: 60, pil: 50, epe: 25, arc: 70, art: 75, ton: 70, cmd: 12, st: 10},
+  epe: {mil: 65, pil: 75, epe: 50, arc: 65, art: 70, ton: 80, cmd: 18, st: 30},
+  arc: {mil: 60, pil: 55, epe: 40, arc: 55, art: 65, ton: 85, cmd: 12, st: 15},
+  art: {mil: 65, pil: 60, epe: 55, arc: 65, art: 60, ton: 85, cmd: 20, st: 80},
+  cmd: {mil: 75, pil: 75, epe: 60, arc: 75, art: 85, ton: 90, cmd: 30, st: 40}
 };
-var BLAST = 50, BLAST_ST = 70, TOWER_SHOT = 20, BARON_HIT = 20, CRIT = 1.5, RANK_UP = .1, BUFF = 1.2;
+var BLAST = 50, BLAST_ST = 50, CRIT = 1.5, RANK_UP = .1, START_GOLD = 300;
 
 /* sprite sheets (Tiny Swords): frame size, grid, where the feet are, and [row, frames] for each animation */
 var AN = {
-  pawn:  {fw: 192, cols: 6, rows: 6, foot: .67, idle: [0, 6], run: [1, 6], atk: [2, 6]},
-  war:   {fw: 192, cols: 6, rows: 8, foot: .71, idle: [0, 6], run: [1, 6], atk: [2, 6]},
-  arch:  {fw: 192, cols: 8, rows: 7, foot: .70, idle: [0, 6], run: [1, 6], atk: [4, 8]},
-  torch: {fw: 192, cols: 7, rows: 5, foot: .69, idle: [0, 7], run: [1, 6], atk: [2, 6]},
-  tnt:   {fw: 192, cols: 7, rows: 3, foot: .70, idle: [0, 6], run: [1, 6], atk: [2, 7]},
-  barrel:{fw: 128, cols: 6, rows: 6, foot: .79, k: 1.3, idle: [1, 6], run: [3, 6], atk: [5, 3]},
-  sheep: {fw: 128, cols: 8, rows: 2, foot: .68, k: 1.5, idle: [0, 8], run: [1, 6], atk: [0, 8]},
-  baron: {fw: 192, cols: 7, rows: 5, foot: .69, k: 1.55, idle: [0, 7], run: [1, 6], atk: [2, 6]}
+  pawn:  {fw: 192, cols: 6, rows: 6, foot: .67, head: .28, idle: [0, 6], run: [1, 6], atk: [2, 6]},
+  war:   {fw: 192, cols: 6, rows: 8, foot: .71, head: .26, idle: [0, 6], run: [1, 6], atk: [2, 6]},
+  arch:  {fw: 192, cols: 8, rows: 7, foot: .70, head: .27, idle: [0, 6], run: [1, 6], atk: [4, 8]},
+  torch: {fw: 192, cols: 7, rows: 5, foot: .69, head: .30, idle: [0, 7], run: [1, 6], atk: [2, 6]},
+  tnt:   {fw: 192, cols: 7, rows: 3, foot: .70, head: .30, idle: [0, 6], run: [1, 6], atk: [2, 7]},
+  barrel:{fw: 128, cols: 6, rows: 6, foot: .79, head: .30, k: 1.3, idle: [1, 6], run: [3, 6], atk: [5, 3]}
 };
 var A = "esc/";
-/* official League art (League of Legends Wiki): Riot's art is allowed in free fan projects, the site already uses it */
-var WIKI = "https://wiki.leagueoflegends.com/en-us/images/";
-var ART = {
-  baron: WIKI + "thumb/Baron_Nashor_TFT_Render.png/300px-Baron_Nashor_TFT_Render.png",
-  baronSplash: WIKI + "thumb/Baron_Nashor_OriginalSkin.jpg/1280px-Baron_Nashor_OriginalSkin.jpg",
-  baronIcon: WIKI + "Baron_NashorSquare.png",
-  rift: WIKI + "thumb/Summoner%27s_Rift_Intro_Art.jpg/1280px-Summoner%27s_Rift_Intro_Art.jpg"
-};
-[ART.baron, ART.baronSplash, ART.baronIcon].forEach(function(u){ var i = new Image(); i.src = u; });
-function sheet(u){ return u.k === "sheep" ? A + "sheep.png" : u.k === "baron" ? A + "baron.png" : A + "u" + u.t + "/" + u.k + ".png"; }
+function spOf(u){ return KIND[u.k].sp; }
+function sheet(u){ return A + "u" + u.t + "/" + spOf(u) + ".png"; }
 
 /* ---------- the game state: one plain object, so it can be saved and sent online ---------- */
 var G = null;
-function newGame(mapId, mode, ai){
+function newGame(mapId, mode, ai, cmds){
   var m = MAPS[mapId]; W = m.W; H = m.H; MAP = buildMap(mapId);
-  var g = {v: 1, map: mapId, mode: mode, ai: ai || null, turn: 0, day: 1, gold: [2000, 2000], uid: 0, units: [], props: {}, sts: [], camps: [], baron: null, buff: [0, 0], winner: null, why: ""};
+  var g = {v: 3, map: mapId, mode: mode, ai: ai || null, cmds: cmds, turn: 0, day: 1, gold: [START_GOLD, START_GOLD], groove: [20, 20], uid: 0, units: [], props: {}, sts: [], used: {}, winner: null, why: ""};
   G = g;
   for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
     var c = MAP[y][x];
-    if (TER[c] && TER[c].prop) g.props[key(x, y)] = {x: x, y: y, c: c, owner: 2, pts: 20, by: null};
-    if (c === "T" || c === "t") g.sts.push({id: "s" + g.sts.length, st: 1, k: "tower", t: c === "T" ? 0 : 1, x: x, y: y, hp: 100, max: 100});
-    if (c === "N" || c === "n") g.sts.push({id: "s" + g.sts.length, st: 1, k: "nexus", t: c === "N" ? 0 : 1, x: x, y: y, hp: 200, max: 200});
-    if (c === "p") { g.camps.push({x: x, y: y, back: 0}); addUnit("sheep", 2, x, y); }
-    if (c === "B") { g.baron = {x: x, y: y, back: 0}; addUnit("baron", 2, x, y); }
+    if (TER[c] && TER[c].prop) g.props[key(x, y)] = {x: x, y: y, c: c, owner: TER[c].own != null ? TER[c].own : 2, pts: 20, by: null};
+    if (c === "K" || c === "k") g.sts.push({id: "s" + g.sts.length, st: 1, k: "keep", t: c === "K" ? 0 : 1, x: x, y: y, hp: 100, max: 100});
   }
-  m.start.forEach(function(s){ addUnit(s[0], 0, s[1], s[2]); addUnit(s[0], 1, W - 1 - s[1], H - 1 - s[2]); });
+  m.start.forEach(function(s){
+    var k0 = s[0] === "cmd" ? cmds[0] : s[0], k1 = s[0] === "cmd" ? cmds[1] : s[0];
+    addUnit(k0, 0, s[1], s[2]); addUnit(k1, 1, W - 1 - s[1], H - 1 - s[2]);
+  });
   return g;
 }
 function useState(g){ G = g; var m = MAPS[g.map]; W = m.W; H = m.H; MAP = buildMap(g.map); }
 function addUnit(k, t, x, y, hp){ var u = {id: ++G.uid, k: k, t: t, x: x, y: y, hp: hp || 100, done: false, rank: 0}; G.units.push(u); return u; }
 function propAt(x, y){ return G.props[key(x, y)] || null; }
 function stAt(x, y){ for (var i = 0; i < G.sts.length; i++) if (G.sts[i].x === x && G.sts[i].y === y) return G.sts[i]; return null; }
-function nexusOf(t){ return G.sts.filter(function(s){ return s.k === "nexus" && s.t === t; })[0]; }
-function shielded(s){ return s.k === "nexus" && G.sts.some(function(o){ return o.k === "tower" && o.t === s.t && o.hp > 0; }); }
 function at(x, y){ for (var i = 0; i < G.units.length; i++) { var u = G.units[i]; if (u.x === x && u.y === y && u.hp > 0) return u; } return null; }
+function cmdOf(t){ for (var i = 0; i < G.units.length; i++) { var u = G.units[i]; if (u.t === t && KIND[u.k].cmd && u.hp > 0) return u; } return null; }
 function hp10(u){ return Math.max(0, Math.ceil(u.hp / 10)); }
 function alive(u){ return u.hp > 0; }
-function income(t){ var n = 1000; Object.keys(G.props).forEach(function(k){ var p = G.props[k]; if (p.owner === t) n += TER[p.c].inc || 0; }); return n; }
-function fmt(n){ return n.toLocaleString("fr-FR").replace(/ | /g, " "); }
+function income(t){ var n = 100; Object.keys(G.props).forEach(function(k){ var p = G.props[k]; if (p.owner === t) n += TER[p.c].inc || 0; }); return n; }
 function dist(a, b, c, d){ return Math.abs(a - c) + Math.abs(b - d); }
 
 /* who is looking at the board, and who plays this side */
 var NET = {me: 0, code: null};
 function viewer(){ return G.mode === "online" ? NET.me : G.mode === "ai" ? 0 : G.turn; }
 function human(t){ return G.mode === "local" || (G.mode === "ai" ? t === 0 : t === NET.me); }
-function sideName(t){ return G.mode === "ai" ? (t === 0 ? "Toi" : "IA") : G.mode === "online" ? (t === NET.me ? "Toi" : "Adversaire") : TEAM[t]; }
-/* brush: a unit in the bushes is invisible to the other side unless one of its units is right next to it,
-   or one of its turrets is within 2 tiles */
+function cmdName(t){ return KIND[G.cmds[t]].n; }
+function sideName(t){ return G.mode === "ai" ? (t === 0 ? "Toi" : "Ordinateur") : G.mode === "online" ? (t === NET.me ? "Toi" : "Adversaire") : TEAM[t]; }
+/* bushes: a unit hidden in them is invisible to the other side unless one of its units stands right next to it */
 function seenBy(u, v){
   if (u.t === v || u.t === 2 || !TER[M(u.x, u.y)].hide) return true;
   for (var i = 0; i < G.units.length; i++) { var o = G.units[i]; if (o.t === v && alive(o) && dist(o.x, o.y, u.x, u.y) <= 1) return true; }
-  return G.sts.some(function(s){ return s.t === v && s.k === "tower" && s.hp > 0 && dist(s.x, s.y, u.x, u.y) <= 2; });
+  return false;
 }
 
 /* ---------- the board, drawn with Tiny Swords ----------
    The canvas works at twice the board's size: a tile is 128 px there (the pack's 64 px tiles doubled, no smoothing),
    and the trees, buildings and units keep their own pixel size. Sand under everything, grass on top with its edges,
-   foam around the shores, cliffs for the high ground, then the things that stand up, row by row. */
+   foam around the shores, rocky high ground, then what stands up, row by row so the front covers the back. */
 var Q = 2, T = S * Q, MG = 1, cv = null, g = null, frame = 0, IM = {};
 function rnd(x, y, i){ var h = (x * 374761393 + y * 668265263 + (i || 0) * 2246822519) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 function land(x, y){ var c = M(x, y); return c !== null && c !== "w" && c !== "b"; }
 function grassy(x, y){ var c = M(x, y); return land(x, y) && c !== "s"; }
 function high(x, y){ return M(x, y) === "m"; }
-function landB(x, y){ return land(x, y) || M(x, y) === "b"; }   /* for the edges only: a bridge counts as land, so the shore opens where it lands */
+function landB(x, y){ return land(x, y) || M(x, y) === "b"; }
 function grassyB(x, y){ return grassy(x, y) || M(x, y) === "b"; }
 function auto(f, x, y){ var w = f(x - 1, y), e = f(x + 1, y), n = f(x, y - 1), s = f(x, y + 1); return [w && e ? 1 : !w && e ? 0 : w && !e ? 2 : 3, n && s ? 1 : !n && s ? 0 : n && !s ? 2 : 3]; }
 function loadImages(names){ return Promise.all(names.map(function(n){ return new Promise(function(res){ var im = new Image(); im.onload = im.onerror = function(){ res(); }; im.src = A + n + ".png"; IM[n] = im; }); })); }
@@ -407,16 +390,17 @@ function cellXY(x, y){ return [MG * T + x * T, MG * T + y * T]; }
 function tile(img, col, row, X, Y, sh){ g.drawImage(img, col * 64, row * 64, 64, sh || 64, X, Y, T, (sh || 64) * Q); }
 function frameOf(img, fw, fh, col, row, bx, by, k){ k = k || 1; g.drawImage(img, col * fw, row * fh, fw, fh, Math.round(bx - fw * k / 2), Math.round(by - fh * k), Math.round(fw * k), Math.round(fh * k)); }
 function smooth(on){ g.imageSmoothingEnabled = on; if (on) g.imageSmoothingQuality = "high"; }
-var TC = ["#3b82f6", "#ef4444", "#e9e4d4"];
+var TC = ["#4a90e2", "#e2504a", "#e9e4d4"];
 function flag(X, Y, t){   /* a pennant in the owner's colour */
-  g.fillStyle = "#3a2a1a"; g.fillRect(X, Y, 5, 46);
-  g.fillStyle = "#1a1410"; g.beginPath(); g.moveTo(X + 5, Y - 2); g.lineTo(X + 37, Y + 10); g.lineTo(X + 5, Y + 24); g.closePath(); g.fill();
-  g.fillStyle = TC[t]; g.beginPath(); g.moveTo(X + 5, Y + 1); g.lineTo(X + 31, Y + 10 + Math.sin(frame / 2 + X) * 2); g.lineTo(X + 5, Y + 20); g.closePath(); g.fill();
+  g.fillStyle = "#3a2a1a"; g.fillRect(X, Y, 6, 48);
+  g.fillStyle = "#1a1410"; g.beginPath(); g.moveTo(X + 6, Y - 3); g.lineTo(X + 40, Y + 10); g.lineTo(X + 6, Y + 26); g.closePath(); g.fill();
+  g.fillStyle = TC[t]; g.beginPath(); g.moveTo(X + 6, Y + 1); g.lineTo(X + 33, Y + 10 + Math.round(Math.sin(frame / 2 + X) * 2)); g.lineTo(X + 6, Y + 21); g.closePath(); g.fill();
 }
-function badge(cxp, cyp, txt, t){
-  g.font = "700 26px 'Saira Condensed', 'Arial Narrow', sans-serif"; var w = Math.max(34, g.measureText(txt).width + 16);
-  g.fillStyle = "#141925"; g.strokeStyle = TC[t]; g.lineWidth = 4; g.beginPath(); g.roundRect(cxp - w / 2, cyp - 17, w, 34, 9); g.fill(); g.stroke();
-  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, cxp, cyp + 1);
+function capBar(X, Y, pts){   /* how far a capture has gone */
+  var w = 96, f = (20 - pts) / 20;
+  g.fillStyle = "#1c1410"; g.fillRect(X - w / 2 - 4, Y - 4, w + 8, 20);
+  g.fillStyle = "#5a4432"; g.fillRect(X - w / 2, Y, w, 12);
+  g.fillStyle = "#ffd76b"; g.fillRect(X - w / 2, Y, Math.round(w * f), 12);
 }
 function drawBoard(){
   if (!G) return;
@@ -426,9 +410,11 @@ function drawBoard(){
     $("tiles").innerHTML = ""; $("tiles").appendChild(cv); g = cv.getContext("2d");
   }
   smooth(false);
-  g.fillStyle = "#47aba9"; g.fillRect(0, 0, cv.width, cv.height);
+  g.clearRect(0, 0, cv.width, cv.height);
+  /* water fills a rounded island-shaped sea */
+  g.fillStyle = "#47aba9"; g.beginPath(); g.roundRect(8, 8, cv.width - 16, cv.height - 16, 40); g.fill();
   var x, y, p;
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (M(x, y) === "w" && rnd(x, y, 11) < .4) { p = cellXY(x, y); frameOf(IM["wrock" + (1 + (rnd(x, y, 12) * 4 | 0))], 128, 128, (frame + x * 3) % 8, 0, p[0] + T / 2, p[1] + T * .9); }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (M(x, y) === "w" && rnd(x, y, 11) < .35) { p = cellXY(x, y); frameOf(IM["wrock" + (1 + (rnd(x, y, 12) * 4 | 0))], 128, 128, (frame + x * 3) % 8, 0, p[0] + T / 2, p[1] + T * .9); }
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
     if (!land(x, y)) continue; var shore = false;
     for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (!land(x + dx, y + dy)) shore = true;
@@ -437,10 +423,8 @@ function drawBoard(){
   }
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (!land(x, y)) continue; p = cellXY(x, y); var a = auto(landB, x, y); tile(IM.flat, 5 + a[0], a[1], p[0], p[1]); }
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (!grassy(x, y)) continue; p = cellXY(x, y); var gg = auto(grassyB, x, y); tile(IM.flat, gg[0], gg[1], p[0], p[1]); }
-  /* bridges: plank deck over the whole span, then the post ends sitting on the banks */
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (M(x, y) !== "b") continue; p = cellXY(x, y); tile(IM.bridge, 1, 0, p[0] - 20, p[1] + 2); tile(IM.bridge, 1, 0, p[0] + 20, p[1] + 2); }
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (M(x, y) !== "b") continue; p = cellXY(x, y); if (land(x - 1, y)) tile(IM.bridge, 0, 0, p[0] - 44, p[1] + 2); if (land(x + 1, y)) tile(IM.bridge, 2, 0, p[0] + 44, p[1] + 2); }
-  /* what stands up */
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
     var c = MAP[y][x]; p = cellXY(x, y); var X = p[0], Y = p[1], cxm = X + T / 2, pr = G.props[key(x, y)], s = stAt(x, y);
     if (c === "m") {
@@ -451,36 +435,31 @@ function drawBoard(){
       frameOf(IM.tree, 192, 192, (frame + x * 3 + y) % 4, 0, cxm + (rnd(x, y, 32) - .5) * 14, Y + T + 8);
     } else if (c === "h") {
       g.drawImage(IM.deco09, X - 10, Y + 8, 128, 128); g.drawImage(IM.deco08, X + 36, Y + 34, 128, 128);
-    } else if (c === "B") {
-      g.drawImage(IM.deco14, X + 2, Y + 50); g.drawImage(IM.deco15, X + 66, Y + 20); g.drawImage(IM.deco05, X + 70, Y + 70);
     } else if (c === "." || c === "s") {
       var r = rnd(x, y, 51);
       if (r < .07) g.drawImage(IM["deco0" + (1 + (rnd(x, y, 52) * 3 | 0))], X + 24 + rnd(x, y, 53) * 40, Y + 30 + rnd(x, y, 54) * 40);
-      else if (r < .16) g.drawImage(IM["deco0" + (4 + (rnd(x, y, 55) * 3 | 0))], X + 20 + rnd(x, y, 56) * 44, Y + 30 + rnd(x, y, 57) * 40);
-      else if (r < .22 && c === ".") g.drawImage(IM.deco10, X + 20 + rnd(x, y, 58) * 44, Y + 30 + rnd(x, y, 59) * 40);
+      else if (r < .15) g.drawImage(IM["deco0" + (4 + (rnd(x, y, 55) * 3 | 0))], X + 20 + rnd(x, y, 56) * 44, Y + 30 + rnd(x, y, 57) * 40);
+      else if (r < .21 && c === ".") g.drawImage(IM.deco10, X + 20 + rnd(x, y, 58) * 44, Y + 30 + rnd(x, y, 59) * 40);
     }
     if (pr) {
-      if (pr.c === "V") g.drawImage(IM[pr.owner === 2 ? "house_n" : "house" + pr.owner], cxm - 64, Y + T - 178);
-      if (pr.c === "C") g.drawImage(IM[pr.owner === 2 ? "camp_n" : "camp" + pr.owner], ((frame >> 1) % 4) * 256, 0, 256, 192, cxm - 128, Y + T - 182, 256, 192);
-      if (pr.c === "G") { smooth(true); g.drawImage(IM[pr.owner === 2 ? "mine_off" : "mine_on"], cxm - 72, Y + T - 102, 144, 96); smooth(false); }
-      if (pr.c !== "C") flag(X + T - 34, Y + (pr.c === "G" ? 4 : -30), pr.owner);
+      var own = pr.owner;
+      if (pr.c === "V") g.drawImage(IM[own === 2 ? "house_n" : "house" + own], cxm - 64, Y + T - 178);
+      else if (pr.c === "G") { smooth(true); g.drawImage(IM[own === 2 ? "mine_off" : "mine_on"], cxm - 72, Y + T - 102, 144, 96); smooth(false); }
+      else g.drawImage(IM[own === 2 ? "tower_n" : "tower" + own], cxm - 64, Y + T - 242);
+      flag(X + T - 34, Y + (pr.c === "G" ? 4 : pr.c === "V" ? -30 : -96), own);
+      if (pr.by) capBar(cxm, Y + 4, pr.pts);
     }
     if (s) {
-      if (s.k === "tower") g.drawImage(IM[s.hp > 0 ? "tower" + s.t : "tower_x"], cxm - 64, Y + T - 242);
-      else { smooth(true); g.drawImage(IM[s.hp > 0 ? "castle" + s.t : "castle_x"], cxm - 320 * .68 / 2, Y + T + 10 - 256 * .68, 320 * .68, 256 * .68); smooth(false); }
-      if (s.hp > 0 && s.hp < s.max) badge(cxm + 34, Y + T - 18, "" + hp10(s), s.t);
-      if (s.hp > 0 && shielded(s)) { g.globalAlpha = .55 + .2 * Math.sin(frame / 3); g.strokeStyle = TC[s.t]; g.lineWidth = 5; g.beginPath(); g.ellipse(cxm, Y + T * .62, T * .62, T * .5, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
+      smooth(true); g.drawImage(IM[s.hp > 0 ? "castle" + s.t : "castle_x"], cxm - 320 * .7 / 2, Y + T + 12 - 256 * .7, 320 * .7, 256 * .7); smooth(false);
     }
   }
 }
-var READY = loadImages(["flat", "elev", "foam", "bridge", "tree", "wrock1", "wrock2", "wrock3", "wrock4", "deco01", "deco02", "deco03", "deco04", "deco05", "deco06", "deco08", "deco09", "deco10", "deco14", "deco15",
-  "castle0", "castle1", "castle_x", "tower0", "tower1", "tower_x", "house0", "house1", "house_n", "camp0", "camp1", "camp_n", "mine_on", "mine_off"]);
+var READY = loadImages(["flat", "elev", "foam", "bridge", "tree", "wrock1", "wrock2", "wrock3", "wrock4", "deco01", "deco02", "deco03", "deco04", "deco05", "deco06", "deco08", "deco09", "deco10",
+  "castle0", "castle1", "castle_x", "tower0", "tower1", "tower_n", "house0", "house1", "house_n", "mine_on", "mine_off"]);
 var ticking = false;
 function drawTiles(){ READY.then(function(){ drawBoard(); if (ticking) return; ticking = true; setInterval(function(){ if (document.hidden) return; frame++; drawBoard(); }, 130); }); }
 
-/* ---------- sound (Kenney, CC0 — files in esc/sfx) ----------
-   Web Audio: every sound is decoded once, then played with a touch of random pitch so repeats don't sound canned.
-   The browser only lets sound start after a click, so the context wakes up on the first one. */
+/* ---------- sound (Kenney, CC0) ---------- */
 var SFX = {}, actx = null, master = null, muted = false;
 try { muted = localStorage.getItem("esc.mute") === "1"; } catch (e) {}
 var SFX_NAMES = ["sword1", "sword2", "sword3", "clang", "woosh1", "woosh2", "bow", "draw", "punch", "punch2", "fall", "plank", "wood", "arrowhit", "hammer", "plate", "bell",
@@ -499,72 +478,102 @@ function sfx(n, vol, rate){
 }
 function sfxLater(ms, n, vol, rate){ setTimeout(function(){ sfx(n, vol, rate); }, ms); }
 document.addEventListener("pointerdown", audioOn, true); document.addEventListener("keydown", audioOn, true);
-function setMute(m){ muted = m; try { localStorage.setItem("esc.mute", m ? "1" : "0"); } catch (e) {} if (master) master.gain.value = m ? 0 : .8; $("mute").textContent = m ? "Son coupé" : "Son"; $("mute").classList.toggle("off", m); }
+function setMute(m){ muted = m; try { localStorage.setItem("esc.mute", m ? "1" : "0"); } catch (e) {} if (master) master.gain.value = m ? 0 : .8; $("mute").classList.toggle("off", m); }
 
 /* ---------- pieces ---------- */
-var FMS = 100, EL = {}, UNIT_K = 1.4;   /* units a bit bigger than the pack's scale, so they read at a glance */
+var FMS = 100, EL = {}, UNIT_K = 1.4;
+var CROWN = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 7" shape-rendering="crispEdges"><path fill="#ffd23f" d="M0 1h1v1h1v1h1V1h1v1h1V0h1v2h1V1h1v2h1V2h1V1h1v6H0z"/><path fill="#e8463c" d="M5 4h1v1H5z"/><path fill="#c98a12" d="M0 6h11v1H0z"/></svg>');
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
-function sprStyle(el, u, name){   /* one animation row of a unit's sheet, fitted to an element */
-  var a = AN[u.k], rw = a[name], w = a.fw / Q * UNIT_K * (a.k || 1);
+function unitK(u){ return UNIT_K * (AN[spOf(u)].k || 1) * (KIND[u.k].cmd ? 1.22 : 1); }
+function sprStyle(el, u, name, crown){   /* one animation row of a unit's sheet, fitted to an element */
+  var a = AN[spOf(u)], rw = a[name], w = a.fw / Q * unitK(u);
   el.style.width = el.style.height = w + "px";
-  el.style.left = (S - w) / 2 + "px"; el.style.top = (S - 8 - w * a.foot) + "px";
+  var top = S - 8 - w * a.foot; el.style.left = (S - w) / 2 + "px"; el.style.top = top + "px";
   el.style.backgroundImage = "url(" + sheet(u) + ")"; el.style.backgroundSize = (a.cols * w) + "px " + (a.rows * w) + "px";
   el.style.setProperty("--ex", -(rw[1] * w) + "px"); el.style.setProperty("--ey", -(rw[0] * w) + "px");
   el.style.backgroundPosition = "0 " + (-(rw[0] * w)) + "px";
+  if (crown) crown.style.top = (top + w * a.head - 14) + "px";
   return {n: rw[1], w: w};
 }
 function anim(u, name, once){
   var e = EL[u.id]; if (!e) return Promise.resolve();
-  if (u.k === "baron" && !e.classList.contains("noimg")) {
-    if (!once) return Promise.resolve();
-    e.classList.remove("roar"); void e.offsetWidth; e.classList.add("roar");
-    return wait(600).then(function(){ e.classList.remove("roar"); });
-  }
-  var s = e.querySelector(".spr"), r = sprStyle(s, u, name);
+  var s = e.querySelector(".spr"), r = sprStyle(s, u, name, e.querySelector(".crown"));
   s.style.animation = "none"; void s.offsetWidth;
   if (r.n > 1) s.style.animation = "spr " + r.n * FMS + "ms steps(" + r.n + ") " + (once ? "1 forwards" : "infinite") + (once ? "" : " -" + Math.round(rnd(u.id, 1, 3) * r.n) * FMS + "ms");
   if (!once) return Promise.resolve();
   return wait(r.n * FMS).then(function(){ if (EL[u.id] && u.hp > 0) anim(u, "idle"); });
 }
 function face(u, left){ var e = EL[u.id]; if (e) e.classList.toggle("flip", !!left); }
-var FLAGSVG = '<svg viewBox="0 0 10 12"><path d="M1 0h1.5v12H1zM2.5 1 10 3.5 2.5 6.5z"/></svg>';
 function place(u){ var e = EL[u.id]; if (!e) return; e.style.transform = "translate(" + u.x * S + "px," + u.y * S + "px)"; e.style.zIndex = 10 + u.y * 2 + 1; }
 function refreshUnit(u){
   var e = EL[u.id]; if (!e) return;
-  var v = viewer(), hidden = !seenBy(u, v);
-  e.classList.toggle("hidden", hidden);
-  e.classList.toggle("lurk", u.t === v && !!TER[M(u.x, u.y)].hide && u.t < 2);
-  e.classList.toggle("done", u.done && u.t === G.turn); e.classList.toggle("sel", sel === u);
-  e.classList.toggle("buff", u.t < 2 && G.buff[u.t] > 0);
+  var v = viewer();
+  e.classList.toggle("hidden", !seenBy(u, v));
+  e.classList.toggle("lurk", u.t === v && !!TER[M(u.x, u.y)].hide);
+  e.classList.toggle("done", u.done && u.t === G.turn);
   var hp = e.querySelector(".hp"); hp.textContent = hp10(u); hp.style.display = hp10(u) < 10 ? "" : "none";
   var rk = e.querySelector(".rank"); rk.textContent = "★".repeat(u.rank || 0); rk.style.display = u.rank ? "" : "none";
   var p = propAt(u.x, u.y), cap = e.querySelector(".cap");
-  if (p && p.by === u.id) { cap.style.display = ""; cap.innerHTML = FLAGSVG + p.pts; } else cap.style.display = "none";
+  if (p && p.by === u.id) { cap.style.display = ""; cap.textContent = p.pts; } else cap.style.display = "none";
 }
 function makeEl(u){
-  var e = document.createElement("div"); e.className = "unit " + (u.k === "baron" ? "tb" : "t" + u.t) + (u.t === 1 ? " flip" : "");
-  e.innerHTML = '<div class="ring"></div><div class="lift">' + (u.k === "baron" ? '<img class="boss" alt="">' : '') + '<div class="spr"></div></div><div class="rank"></div><div class="cap"></div><div class="hp"></div>';
-  if (u.k === "baron") { var im = e.querySelector(".boss"); im.onerror = function(){ e.classList.add("noimg"); }; im.src = ART.baron; }
+  var e = document.createElement("div"); e.className = "unit t" + u.t + (u.t === 1 ? " flip" : "");
+  e.innerHTML = '<div class="ring"></div><div class="lift"><div class="spr"></div>' + (KIND[u.k].cmd ? '<img class="crown" alt="" src="' + CROWN + '">' : '') + '</div><div class="rank"></div><div class="cap"></div><div class="hp"></div>';
   $("units").appendChild(e); EL[u.id] = e; anim(u, "idle"); place(u); refreshUnit(u); return e;
 }
 function drawUnits(){ $("units").innerHTML = ""; EL = {}; G.units.forEach(function(u){ if (alive(u)) makeEl(u); }); }
 function refreshAll(){ G.units.forEach(refreshUnit); hud(); }
-
-/* ---------- top panels ---------- */
-function hud(){
-  [0, 1].forEach(function(t){
-    var own = {V: 0, G: 0, C: 0}; Object.keys(G.props).forEach(function(k){ if (G.props[k].owner === t) own[G.props[k].c]++; });
-    var n = G.units.filter(function(u){ return alive(u) && u.t === t; }).length, tw = G.sts.filter(function(s){ return s.t === t && s.k === "tower" && s.hp > 0; }).length;
-    var el = $("side" + t); el.classList.toggle("on", G.turn === t && G.winner == null);
-    var nm = sideName(t), sub = nm !== TEAM[t] ? '<span class="who">' + TEAM[t] + '</span>' : '';
-    el.innerHTML = '<span class="nm">' + nm + sub + '</span><span class="g"><i></i>' + fmt(G.gold[t]) + '</span><span class="inc">+' + fmt(income(t)) + ' / tour</span>'
-      + (G.buff[t] > 0 ? '<span class="chip"><img src="' + ART.baronIcon + '" alt="">Baron · ' + G.buff[t] + ' tour' + (G.buff[t] > 1 ? "s" : "") + '</span>' : '')
-      + '<span class="own"><b>' + n + '</b> unités · <b>' + tw + '</b> tourelles<br><b>' + own.V + '</b> maisons · <b>' + own.G + '</b> mines · <b>' + own.C + '</b> camps</span>';
-  });
-  $("day").textContent = "Jour " + G.day;
-  var mine = human(G.turn) && G.winner == null;
-  $("endturn").disabled = !mine; $("endturn").classList.toggle("idle", !mine);
+/* a still frame of a unit, for portraits and menus */
+function portrait(k, t, size){
+  var a = AN[KIND[k].sp], w = size * 2.1 * (a.k || 1);
+  return "background-image:url(" + A + "u" + t + "/" + KIND[k].sp + ".png);background-size:" + (a.cols * w) + "px " + (a.rows * w) + "px;background-position:" + (-(w - size) / 2) + "px " + (-(w * a.foot - size * .92)) + "px";
 }
+
+/* ---------- HUD ---------- */
+function bar(n, cls){ var h = ""; for (var i = 0; i < 10; i++) h += '<i class="' + (i < n ? "on" : "") + '"></i>'; return '<span class="' + cls + '">' + h + '</span>'; }
+function hud(){
+  if (!G) return;
+  [0, 1].forEach(function(t){
+    var n = G.units.filter(function(u){ return alive(u) && u.t === t; }).length, gv = G.groove[t];
+    var el = $("side" + t); el.classList.toggle("on", G.turn === t && G.winner == null); el.classList.toggle("idle", G.turn !== t && G.winner == null);
+    el.innerHTML = '<div class="por"><i style="' + portrait(G.cmds[t], t, 58) + '"></i></div>'
+      + '<div class="hd"><span class="rib t' + t + '">' + cmdName(t) + '</span><span class="g"><i class="coin"></i> ' + G.gold[t] + '</span><span class="inc">+' + income(t) + '/jour · ' + n + ' unités</span></div>'
+      + '<div class="grv"><b>' + GROOVE[KIND[G.cmds[t]].groove].n.toUpperCase() + '</b>' + bar(Math.floor(gv / 10), "bar" + (gv >= 100 ? " full" : "")) + '</div>';
+  });
+  $("dayrib").textContent = "Jour " + G.day; $("dayrib").className = "rib t" + G.turn;
+  var mine = human(G.turn) && G.winner == null && !busy;
+  $("endturn").disabled = !mine;
+}
+function shields(n){ var h = ""; for (var i = 0; i < 4; i++) h += '<i class="shield' + (i < n ? "" : " off") + '"></i>'; return h; }
+var lastTile = null;
+function showTile(x, y){
+  var T0 = ter(x, y), p = propAt(x, y), s = stAt(x, y), mini = document.createElement("canvas"); mini.width = mini.height = 56; mini.className = "ti";
+  if (cv) { var c2 = mini.getContext("2d"); c2.imageSmoothingEnabled = false; c2.drawImage(cv, MG * T + x * T - T * .25, MG * T + y * T - T * .45, T * 1.5, T * 1.5, 0, 0, 56, 56); }
+  var sub = "", own = "";
+  if (s) { sub = s.hp > 0 ? "PV " + hp10(s) + "/10 · subit moitié moins de dégâts" : "Détruite"; own = TEAM[s.t]; }
+  else if (p) { own = p.owner === 2 ? "Neutre" : sideName(p.owner); sub = (TER[p.c].inc ? "+" + TER[p.c].inc + " or/jour" : "") + (TER[p.c].make ? " · recrute" : "") + (TER[p.c].heal ? " · soigne 2 PV" : "") + (p.by ? " · capture " + (20 - p.pts) + "/20" : ""); }
+  else if (T0.hide) sub = "Cache les unités de l’adversaire";
+  else { var c = T0.cost; sub = "Coût : à pied " + (c.foot >= 99 ? "—" : c.foot) + " · pillard " + (c.agile >= 99 ? "—" : c.agile); }
+  $("tinfo").innerHTML = ""; $("tinfo").appendChild(mini);
+  var d = document.createElement("div");
+  d.innerHTML = '<div class="ttl">' + T0.n + (own ? ' <span class="sub">· ' + own + '</span>' : '') + '</div><div class="row">' + (s && s.hp > 0 ? "" : shields(T0.def)) + '</div><div class="sub">' + sub + '</div>';
+  $("tinfo").appendChild(d);
+}
+function critLine(u){
+  var K = KIND[u.k];
+  if (K.cmd) return '<b>Pouvoir</b> ' + GROOVE[K.groove].n + ' : ' + GROOVE[K.groove].d;
+  return K.crit ? '<b>Critique ×1,5</b> ' + K.crit + '.' : '<b>Explose</b> : 5 PV aux unités sur les 4 cases autour, alliés compris.';
+}
+function showUnit(u){
+  var K = KIND[u.k], n = hp10(u);
+  $("uinfo").innerHTML = '<div class="pic t' + u.t + '"><i style="' + portrait(u.k, u.t, 64) + '"></i></div><div><div class="ttl">' + K.n + (u.rank ? ' <span style="color:#b8860b">' + "★".repeat(u.rank) + '</span>' : '') + ' <span class="sub">· ' + sideName(u.t) + '</span></div>'
+    + '<div class="row">' + bar(n, "hpbar" + (n <= 3 ? " crit" : n <= 6 ? " low" : "")) + ' <b>' + n + '/10</b><span>Mvt ' + K.mv + '</span><span>Portée ' + (K.rng ? (K.rng[0] === K.rng[1] ? K.rng[0] : K.rng[0] + "–" + K.rng[1]) : "—") + '</span>' + (K.cap ? '<span>Capture</span>' : '') + '</div>'
+    + '<div class="crit">' + critLine(u) + '</div></div>';
+}
+function showStruct(s){
+  $("uinfo").innerHTML = '<div class="pic t' + s.t + '"></div><div><div class="ttl">Place forte <span class="sub">· ' + sideName(s.t) + '</span></div><div class="row">' + bar(hp10(s), "hpbar" + (s.hp <= 30 ? " crit" : s.hp <= 60 ? " low" : "")) + ' <b>' + hp10(s) + '/10</b></div><div class="crit">Si elle tombe, la partie est perdue. Elle subit moitié moins de dégâts et rapporte 100 or par jour.</div></div>';
+}
+function showHint(){ $("uinfo").innerHTML = '<div><div class="ttl">' + (G && human(G.turn) ? "À toi de jouer" : "Tour adverse") + '</div><div class="sub">Clique une unité pour la déplacer, ou une caserne à toi pour recruter. Échap ou clic droit pour annuler.</div></div>'; }
 
 /* ---------- movement ---------- */
 function reach(u){
@@ -574,7 +583,7 @@ function reach(u){
     open.sort(function(a, b){ return a.c - b.c; }); var n = open.shift();
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d){
       var x = n.x + d[0], y = n.y + d[1]; if (x < 0 || y < 0 || x >= W || y >= H) return;
-      var o = at(x, y); if (o && o.t !== u.t && seenBy(o, u.t)) return;   /* a hidden enemy doesn't block what you think you can do */
+      var o = at(x, y); if (o && o.t !== u.t && seenBy(o, u.t)) return;
       var c = n.c + ter(x, y).cost[cls]; if (c > KIND[u.k].mv) return;
       var k = key(x, y); if (best[k] && best[k].c <= c) return;
       best[k] = {x: x, y: y, c: c, p: n}; open.push(best[k]);
@@ -583,47 +592,48 @@ function reach(u){
   var out = {}; Object.keys(best).forEach(function(k){ var b = best[k], o = at(b.x, b.y); if (!o || o === u || (o.t !== u.t && !seenBy(o, u.t))) out[k] = b; }); return out;
 }
 function pathTo(node){ var p = []; while (node) { p.unshift([node.x, node.y]); node = node.p; } return p; }
-/* what a unit could hit from (x, y): enemy units it can see, jungle camps, the Baron, enemy turrets, an unshielded enemy Nexus */
 function targetsFrom(u, x, y){
-  var R = KIND[u.k].rng; if (!R || u.t === 2) return [];
+  var R = KIND[u.k].rng; if (!R) return [];
   var inR = function(o){ var d = dist(x, y, o.x, o.y); return d >= R[0] && d <= R[1]; };
   return G.units.filter(function(o){ return alive(o) && o.t !== u.t && seenBy(o, u.t) && inR(o); })
-    .concat(G.sts.filter(function(s){ return s.hp > 0 && s.t !== u.t && !shielded(s) && inR(s); }));
+    .concat(G.sts.filter(function(s){ return s.hp > 0 && s.t !== u.t && inR(s); }));
 }
 function canCapture(u, x, y){ var p = propAt(x, y); return !!(KIND[u.k].cap && p && p.owner !== u.t); }
 
-/* ---------- combat (Advance Wars style, with Wargroove-like critical hits and veteran ranks) ---------- */
+/* ---------- combat ---------- */
 function critOf(a, d, moved){
-  if (d.st && a.k !== "tnt") return false;
-  if (a.k === "pawn") return G.units.some(function(o){ return alive(o) && o !== a && o.t === a.t && o.id !== a.id && dist(o.x, o.y, d.x, d.y) === 1; });
-  if (a.k === "war") return !d.st && !!propAt(d.x, d.y);
-  if (a.k === "arch") return !moved;
-  if (a.k === "torch") { var c = M(a.x, a.y); return c === "f" || c === "h"; }
-  if (a.k === "tnt") return dist(a.x, a.y, d.x, d.y) === 3;
+  var k = a.k, near = function(pred, x, y){ return G.units.some(function(o){ return alive(o) && o.id !== a.id && pred(o) && dist(o.x, o.y, x, y) === 1; }); };
+  if (k === "mil") return near(function(o){ return o.t === a.t && KIND[o.k].cmd; }, a.x, a.y);
+  if (k === "pil") return near(function(o){ return o.t === a.t && o.k === "pil"; }, d.x, d.y);
+  if (k === "epe") return near(function(o){ return o.t === a.t && o.k === "epe"; }, a.x, a.y);
+  if (k === "arc") return !moved;
+  if (k === "art") return dist(a.x, a.y, d.x, d.y) === 4;
   return false;
 }
 function dmgOf(a, d, luck, crit){
-  var base = (DMG[a.k] || {})[d.st ? "st" : d.k] || 0; if (!base) return 0;
-  var mult = (crit ? CRIT : 1) * (1 + RANK_UP * (a.rank || 0)) * (a.t < 2 && G.buff[a.t] > 0 ? BUFF : 1);
-  var cover = d.st ? 0 : ter(d.x, d.y).def * hp10(d);
-  return Math.max(0, Math.floor((base * mult + luck) * (a.hp / 100) * (100 - cover) / 100));
+  var base = (DMG[grp(a.k)] || {})[d.st ? "st" : grp(d.k)] || 0; if (!base) return 0;
+  var mult = (crit ? CRIT : 1) * (1 + RANK_UP * (a.rank || 0));
+  var def = d.st ? 0 : ter(d.x, d.y).def;
+  var v = (base * mult + luck) * (a.hp / 100) * (1 - .1 * def);
+  if (d.st) v *= .5;
+  return Math.max(0, Math.floor(v));
 }
 function canCounter(d, a){
-  if (d.st || d.k === "sheep" || !alive(d)) return false;
+  if (d.st || !alive(d)) return false;
   var R = KIND[d.k].rng; if (!R || KIND[d.k].ind) return false;
   var dd = dist(a.x, a.y, d.x, d.y); return dd >= R[0] && dd <= R[1];
 }
 function forecast(a, d, moved){
-  var crit = critOf(a, d, moved), lo = Math.min(d.hp, dmgOf(a, d, 0, crit)), hi = Math.min(d.hp, dmgOf(a, d, 9, crit)), back = null;
-  var d2 = Object.assign({}, d, {hp: d.hp - hi});
-  if (d2.hp > 0 && canCounter(d, a)) back = Math.min(a.hp, dmgOf(d2, a, 9, false));
+  var crit = critOf(a, d, moved), lo = Math.min(d.hp, dmgOf(a, d, 0, crit)), hi = Math.min(d.hp, dmgOf(a, d, 4, crit)), back = null;
+  var d2 = Object.assign({}, d, {hp: d.hp - lo});
+  if (d2.hp > 0 && canCounter(d, a)) back = Math.min(a.hp, dmgOf(d2, a, 4, critOf(d2, a, true)));
   return {lo: lo, hi: hi, back: back, crit: crit};
 }
 
 /* ---------- effects ---------- */
 function center(o){ return [o.x * S + S / 2, o.y * S + S / 2 - 10]; }
-function floatText(o, txt, cls){ var c = center(o), d = document.createElement("div"); d.className = "dmg" + (cls ? " " + cls : ""); d.textContent = txt; d.style.left = c[0] + "px"; d.style.top = (c[1] - 22) + "px"; $("fx").appendChild(d); setTimeout(function(){ d.remove(); }, 1100); }
-function fxSprite(src, cols, rows, n, row, x, y, size, ms){   /* one row of square frames from a sheet, centred on (x, y) */
+function floatText(o, txt, cls, dy){ var c = center(o), d = document.createElement("div"); d.className = "dmg" + (cls ? " " + cls : ""); d.textContent = txt; d.style.left = c[0] + "px"; d.style.top = (c[1] - 22 + (dy || 0)) + "px"; $("fx").appendChild(d); setTimeout(function(){ d.remove(); }, 1100); }
+function fxSprite(src, cols, rows, n, row, x, y, size, ms){
   var d = document.createElement("div"); d.className = "fxs"; ms = ms || 70;
   d.style.cssText = "left:" + (x - size / 2) + "px;top:" + (y - size / 2) + "px;width:" + size + "px;height:" + size + "px;background-image:url(" + A + src + ");background-size:" + cols * size + "px " + rows * size + "px;--ey:" + (-row * size) + "px;--ex:" + (-n * size) + "px;animation:spr " + n * ms + "ms steps(" + n + ") 1 forwards";
   $("fx").appendChild(d);
@@ -631,19 +641,12 @@ function fxSprite(src, cols, rows, n, row, x, y, size, ms){   /* one row of squa
 }
 function boom(o, big){ var c = center(o); return fxSprite("boom.png", 9, 1, 9, 0, c[0], c[1] + 6, big ? 130 : 84, 60); }
 function burn(o){ var c = center(o); return fxSprite("fire.png", 7, 1, 7, 0, c[0], c[1] - 2, 64, 80); }
-function hurt(o){ var e = EL[o.id]; if (!e) return; e.classList.remove("hurt"); void e.offsetWidth; e.classList.add("hurt"); setTimeout(function(){ e.classList.remove("hurt"); }, 420); }
-function toast(txt, t){
-  var b = $("toast"); b.className = "toast t" + (t == null ? 2 : t); b.textContent = txt; b.hidden = false;
-  clearTimeout(toast.h); toast.h = setTimeout(function(){ b.hidden = true; }, 2600);
-}
-function splash(title, sub, img, t){   /* a wide band with official splash art, for the big moments */
-  var b = document.createElement("div"); b.className = "splash t" + t;
-  b.innerHTML = '<div class="sp-in" style="background-image:linear-gradient(90deg,rgba(6,8,14,.92) 0%,rgba(6,8,14,.55) 45%,rgba(6,8,14,.1) 100%),url(' + img + ')"><b>' + title + '</b><small>' + sub + '</small></div>';
-  document.body.appendChild(b); setTimeout(function(){ b.remove(); }, 2900);
-}
-function projectile(from, to, kind){   /* an arrow or a stick of dynamite on an arc */
+function hurt(o){ var e = EL[o.id]; if (!e) return; e.classList.remove("hurt"); void e.offsetWidth; e.classList.add("hurt"); setTimeout(function(){ e.classList.remove("hurt"); }, 400); }
+function shake(){ var b = $("board"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); }
+function toast(txt){ var b = $("toast"); b.textContent = txt; b.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function(){ b.hidden = true; }, 2600); }
+function projectile(from, to, kind){
   var s = Array.isArray(from) ? from : center(from), t = center(to), p = document.createElement("div"); p.className = "proj";
-  var arc = kind === "tnt" ? 70 : 30, sz = 32;
+  var arc = kind === "tnt" ? 80 : 34, sz = 32;
   p.style.width = sz + "px"; p.style.height = sz + "px"; p.style.margin = (-sz / 2) + "px";
   p.style.backgroundImage = "url(" + A + (kind === "tnt" ? "dynamite.png" : "arrow.png") + ")";
   p.style.backgroundSize = kind === "tnt" ? (6 * sz) + "px " + sz + "px" : sz + "px " + (sz * 2) + "px";
@@ -652,11 +655,11 @@ function projectile(from, to, kind){   /* an arrow or a stick of dynamite on an 
   var kf = [], N = 16; for (var i = 0; i <= N; i++) {
     var k = i / N, x = s[0] + (t[0] - s[0]) * k, y = s[1] + (t[1] - s[1]) * k - Math.sin(k * Math.PI) * arc;
     var k2 = Math.min(1, k + .06), x2 = s[0] + (t[0] - s[0]) * k2, y2 = s[1] + (t[1] - s[1]) * k2 - Math.sin(k2 * Math.PI) * arc;
-    var ang = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI;
-    kf.push({transform: "translate(" + x + "px," + y + "px)" + (kind === "tnt" ? "" : " rotate(" + ang + "deg)")});
+    kf.push({transform: "translate(" + x + "px," + y + "px)" + (kind === "tnt" ? "" : " rotate(" + Math.atan2(y2 - y, x2 - x) * 180 / Math.PI + "deg)")});
   }
   return p.animate(kf, {duration: kind === "tnt" ? 520 : 300, easing: "linear"}).finished.then(function(){ p.remove(); });
 }
+function cursorTo(x, y){ var c = $("cursor"); c.hidden = false; c.style.left = x * S + "px"; c.style.top = y * S + "px"; }
 function walk(u, path){
   var e = EL[u.id], i = 1; if (!e || path.length < 2) return Promise.resolve();
   anim(u, "run");
@@ -666,9 +669,9 @@ function walk(u, path){
       var a = path[i - 1], b = path[i];
       if (b[0] !== a[0]) face(u, b[0] < a[0]);
       e.style.zIndex = 10 + Math.max(a[1], b[1]) * 2 + 1;
-      e.animate([{transform: "translate(" + a[0] * S + "px," + a[1] * S + "px)"}, {transform: "translate(" + b[0] * S + "px," + b[1] * S + "px)"}], {duration: 170, easing: "linear", fill: "forwards"});
-      if (seenBy({t: u.t, x: b[0], y: b[1]}, viewer()) || u.t === viewer()) sfx(M(b[0], b[1]) === "b" ? "plank" : "step" + (i % 4), M(b[0], b[1]) === "b" ? .18 : .32, u.k === "barrel" ? 1.4 : 1.1);
-      i++; setTimeout(step, 170);
+      e.animate([{transform: "translate(" + a[0] * S + "px," + a[1] * S + "px)"}, {transform: "translate(" + b[0] * S + "px," + b[1] * S + "px)"}], {duration: 150, easing: "linear", fill: "forwards"});
+      if (u.t === viewer() || seenBy({t: u.t, x: b[0], y: b[1]}, viewer())) sfx(M(b[0], b[1]) === "b" ? "plank" : "step" + (i % 4), M(b[0], b[1]) === "b" ? .18 : .3, u.k === "ton" ? 1.4 : 1.1);
+      i++; setTimeout(step, 150);
     })();
   }).then(function(){ e.getAnimations().forEach(function(an){ an.cancel(); }); place(u); anim(u, "idle"); });
 }
@@ -681,75 +684,75 @@ function moveUnit(u, path){
     if (u.x !== dest[0] || u.y !== dest[1]) resetCapture(u);
     u.x = dest[0]; u.y = dest[1]; place(u); refreshAll();
     if (!foe) return {ambush: false};
-    floatText(foe, "Embuscade !", "cap"); sfx("clang", .8); hurt(u); refreshAll();
+    floatText(foe, "Embuscade !", "cap"); sfx("clang", .8); hurt(u); shake(); refreshAll();
     return wait(500).then(function(){ return {ambush: true}; });
   });
 }
 function strike(a, d, crit){
-  var luck = RNG_PLAY && RNG_PLAY.length ? RNG_PLAY.shift() : Math.floor(Math.random() * 10);
+  var luck = RNG_PLAY && RNG_PLAY.length ? RNG_PLAY.shift() : Math.floor(Math.random() * 5);
   if (G.mode === "online" && !RNG_PLAY) (RNG_LOG = RNG_LOG || []).push(luck);
-  var dm = Math.min(d.hp, dmgOf(a, d, luck, crit));
+  var dm = Math.min(d.hp, dmgOf(a, d, luck, crit)), sp = spOf(a);
   face(a, d.x < a.x || (d.x === a.x && a.t === 1));
   var act = anim(a, "atk", true), go;
-  if (a.k === "arch") { sfx("draw", .5); go = wait(AN.arch.atk[1] * FMS * .55).then(function(){ sfx("bow", .8); return projectile(a, d, "arrow"); }).then(function(){ sfx(d.st ? "wood" : "arrowhit", .8); }); }
-  else if (a.k === "tnt") { sfx("latch", .5); go = wait(AN.tnt.atk[1] * FMS * .5).then(function(){ sfx("woosh2", .6, .8); return projectile(a, d, "tnt"); }).then(function(){ boom(d); sfx("boom1", .8); }); }
+  if (sp === "arch") { sfx("draw", .5); go = wait(AN.arch.atk[1] * FMS * .55).then(function(){ sfx("bow", .8); return projectile(a, d, "arrow"); }).then(function(){ sfx(d.st ? "wood" : "arrowhit", .8); }); }
+  else if (sp === "tnt") { sfx("latch", .5); go = wait(AN.tnt.atk[1] * FMS * .5).then(function(){ sfx("woosh2", .6, .8); return projectile(a, d, "tnt"); }).then(function(){ boom(d); sfx("boom1", .8); }); }
   else {
-    var lift = EL[a.id].querySelector(".lift"), dx = (d.x - a.x) * S * .28, dy = (d.y - a.y) * S * .28;
-    lift.animate([{transform: "none"}, {transform: "translate(" + dx + "px," + dy + "px)", offset: .45}, {transform: "none"}], {duration: 420, easing: "ease-in-out"});
-    sfx(a.k === "pawn" ? "woosh2" : "woosh1", .5, a.k === "baron" ? .7 : 1);
-    go = wait(330).then(function(){
-      if (a.k === "torch" || a.k === "baron") { burn(d); sfx("fire", .7); sfx("punch", .6, a.k === "baron" ? .7 : 1); }
-      else if (d.st) sfx(a.k === "war" ? "clang" : "plank", .8);
-      else if (a.k === "war") sfx(Math.random() < .5 ? "sword1" : "sword3", .9);
-      else if (a.k === "pawn") sfx("punch2", .8);
-      else sfx("punch", .8);
+    var lift = EL[a.id].querySelector(".lift"), dx = (d.x - a.x) * S * .3, dy = (d.y - a.y) * S * .3;
+    lift.animate([{transform: "none"}, {transform: "translate(" + dx + "px," + dy + "px)", offset: .45}, {transform: "none"}], {duration: 400, easing: "ease-in-out"});
+    sfx(sp === "pawn" ? "woosh2" : "woosh1", .5);
+    go = wait(320).then(function(){
+      if (sp === "torch") { burn(d); sfx("fire", .6); sfx("punch", .6); }
+      else if (d.st) sfx(sp === "war" ? "clang" : "plank", .8);
+      else if (sp === "war") sfx(Math.random() < .5 ? "sword1" : "sword3", .9);
+      else sfx("punch2", .8);
     });
   }
   return go.then(function(){
     d.hp -= dm;
-    if (crit) { var c = center(d), cr = document.createElement("div"); cr.className = "dmg crit"; cr.textContent = "Critique !"; cr.style.left = c[0] + "px"; cr.style.top = (c[1] - 52) + "px"; $("fx").appendChild(cr); setTimeout(function(){ cr.remove(); }, 1100); sfx("bell", .35, 1.6); }
-    if (d.st) { floatText(d, "−" + Math.ceil(dm / 10)); boom(d); } else { hurt(d); floatText(d, "−" + Math.ceil(dm / 10)); refreshUnit(d); }
-    return Promise.all([act, wait(300)]);
+    if (crit) { floatText(d, "Critique !", "crit", -30); sfx("bell", .3, 1.6); }
+    if (dm >= 30 || crit) shake();
+    if (d.st) { floatText(d, "−" + dm + " %"); boom(d); } else { hurt(d); floatText(d, "−" + dm + " %"); refreshUnit(d); }
+    if (KIND[a.k] && KIND[a.k].cmd) addGroove(a.t, 12);
+    if (!d.st && KIND[d.k].cmd) addGroove(d.t, 12);
+    return Promise.all([act, wait(280)]);
   });
 }
+function addGroove(t, n){ G.groove[t] = Math.min(100, G.groove[t] + n); hud(); }
 function rankUp(u){
-  if (!alive(u) || u.t === 2 || (u.rank || 0) >= 3) return;
+  if (!alive(u) || KIND[u.k].cmd || (u.rank || 0) >= 3) return;
   u.rank = (u.rank || 0) + 1; refreshUnit(u);
-  setTimeout(function(){ floatText(u, "Rang " + u.rank, "gold"); sfx("captured", .5, 1.3); }, 300);
+  setTimeout(function(){ floatText(u, "Vétéran ★" + u.rank, "gold"); sfx("captured", .45, 1.3); }, 300);
 }
 function kill(u, by){
   var e = EL[u.id], c = center(u); resetCapture(u);
-  if (u.k === "sheep") { var cp = G.camps.filter(function(k){ return k.x === u.x && k.y === u.y; })[0]; if (cp) cp.back = G.day + 3; if (by != null && by < 2) { G.gold[by] += 1000; floatText(u, "+1 000 PO", "gold"); sfxLater(250, "coins", .8); } }
-  if (u.k === "baron") {
-    if (G.baron) G.baron.back = G.day + 5;
-    if (by != null && by < 2) { G.buff[by] = 3; splash(sideName(by) === "Toi" ? "Tu as tué le Baron Nashor" : sideName(by) + " a tué le Baron Nashor", "+20 % de dégâts pour toute l’armée pendant 3 tours", ART.baronSplash, by); sfxLater(200, "fanfare", .6, 1.2); }
-  }
   fxSprite("dead.png", 7, 2, 7, 0, c[0], c[1] + 4, 64, 90); sfx("fall", .8);
-  if (!e) return Promise.resolve();
-  e.classList.add("dying"); return wait(600).then(function(){ e.remove(); delete EL[u.id]; refreshAll(); });
+  if (by != null && by < 2) { var k = cmdOf(by); if (k && by !== u.t) addGroove(by, 6); }
+  var p = Promise.resolve();
+  if (e) { e.classList.add("dying"); p = wait(550).then(function(){ e.remove(); delete EL[u.id]; refreshAll(); }); }
+  if (KIND[u.k].cmd) p = p.then(function(){ return wait(300); }).then(function(){ win(1 - u.t, cmdName(u.t) + " est tombé" + (u.k === "cmdL" ? "e" : "") + " au combat, jour " + G.day + "."); });
+  return p;
 }
 function razeStructure(s){
-  boom(s, true); setTimeout(function(){ boom(s, true); }, 160); sfx("boombig", 1); sfxLater(120, "wood", .9, .8);
-  floatText(s, s.k === "nexus" ? "Nexus détruit" : "Tourelle détruite");
-  if (s.k === "nexus") return wait(900).then(function(){ win(1 - s.t, "Le Nexus " + (s.t ? "rouge" : "bleu") + " est tombé au jour " + G.day + "."); });
-  return wait(500).then(refreshAll);
+  boom(s, true); setTimeout(function(){ boom(s, true); }, 160); shake(); sfx("boombig", 1); sfxLater(120, "wood", .9, .8);
+  floatText(s, "Place forte détruite");
+  return wait(900).then(function(){ win(1 - s.t, "La place forte " + (s.t ? "rouge" : "bleue") + " est tombée au jour " + G.day + "."); });
 }
-function scoreKill(a, d){ return !d.st && d.hp <= 0 && d.t !== a.t && (d.t < 2 || d.k === "baron"); }
+function scoreKill(a, d){ return !d.st && d.hp <= 0 && d.t !== a.t; }
 function attack(a, d, moved){
   var crit = critOf(a, d, moved);
   return strike(a, d, crit).then(function(){
-    if (d.hp <= 0) { var ranked = scoreKill(a, d); return (d.st ? razeStructure(d) : kill(d, a.t)).then(function(){ if (ranked) rankUp(a); }); }
-    if (canCounter(d, a)) return wait(120).then(function(){ return strike(d, a, false); }).then(function(){ if (a.hp <= 0) { var rk = scoreKill(d, a); return kill(a, d.t).then(function(){ if (rk) rankUp(d); }); } });
+    if (d.hp <= 0) { var ranked = scoreKill(a, d); if (ranked && KIND[a.k].cmd) addGroove(a.t, 20); return (d.st ? razeStructure(d) : kill(d, a.t)).then(function(){ if (ranked) rankUp(a); }); }
+    if (canCounter(d, a)) return wait(120).then(function(){ return strike(d, a, critOf(d, a, true)); }).then(function(){ if (a.hp <= 0) { var rk = scoreKill(d, a); return kill(a, d.t).then(function(){ if (rk) rankUp(d); }); } });
   });
 }
 function explode(u){
   var hitU = G.units.filter(function(o){ return alive(o) && o !== u && dist(o.x, o.y, u.x, u.y) === 1; });
-  var hitS = G.sts.filter(function(s){ return s.hp > 0 && s.t !== u.t && !shielded(s) && dist(s.x, s.y, u.x, u.y) === 1; });
+  var hitS = G.sts.filter(function(s){ return s.hp > 0 && s.t !== u.t && dist(s.x, s.y, u.x, u.y) === 1; });
   sfx("latch", .7); sfxLater(150, "fire", .5, 1.3);
   return anim(u, "atk", true).then(function(){
-    boom(u, true); sfx("boom2", 1); sfx("boombig", .7); u.hp = 0; var e = EL[u.id]; if (e) { e.remove(); delete EL[u.id]; }
-    hitU.forEach(function(o){ var dm = Math.min(o.hp, BLAST); o.hp -= dm; hurt(o); floatText(o, "−" + Math.ceil(dm / 10)); refreshUnit(o); boom(o); });
-    hitS.forEach(function(s){ var dm = Math.min(s.hp, BLAST_ST); s.hp -= dm; floatText(s, "−" + Math.ceil(dm / 10)); boom(s); });
+    boom(u, true); shake(); sfx("boom2", 1); sfx("boombig", .7); u.hp = 0; var e = EL[u.id]; if (e) { e.remove(); delete EL[u.id]; }
+    hitU.forEach(function(o){ var dm = Math.min(o.hp, BLAST); o.hp -= dm; hurt(o); floatText(o, "−" + dm + " %"); refreshUnit(o); boom(o); });
+    hitS.forEach(function(s){ var dm = Math.min(s.hp, BLAST_ST); s.hp -= dm; floatText(s, "−" + dm + " %"); boom(s); });
     return wait(500);
   }).then(function(){
     var p = Promise.resolve();
@@ -759,77 +762,109 @@ function explode(u){
   });
 }
 
-/* ---------- capture ---------- */
+/* ---------- capture (Advance Wars: stay on it, each turn removes your health in points, 20 to take it) ---------- */
 function resetCapture(u){ Object.keys(G.props).forEach(function(k){ var p = G.props[k]; if (p.by === u.id) { p.by = null; p.pts = 20; } }); }
 function capture(u){
   var p = propAt(u.x, u.y); if (p.by !== u.id) { p.by = u.id; p.pts = 20; }
-  p.pts -= Math.floor(hp10(u) * (KIND[u.k].cap || 1));
+  p.pts -= hp10(u);
   anim(u, "atk", true); sfx("hammer", .55); sfxLater(300, "hammer", .45, 1.1);
   if (p.pts <= 0) {
-    p.owner = u.t; p.pts = 20; p.by = null; floatText(u, TER[p.c].n + " capturée", "cap"); sfxLater(450, "captured", .8);
+    p.owner = u.t; p.pts = 20; p.by = null; floatText(u, TER[p.c].n + " prise !", "cap"); sfxLater(450, "captured", .8);
     var c = center(u); fxSprite("boom.png", 9, 1, 9, 0, c[0], c[1], 60, 50);
   } else floatText(u, "Capture " + (20 - p.pts) + "/20", "cap");
   refreshUnit(u); hud();
 }
 
-/* ---------- recruiting ---------- */
-function spawnSpots(t){
-  var out = [], N = nexusOf(t);
-  if (N && N.hp > 0) [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function(d){ var x = N.x + d[0], y = N.y + d[1]; if (M(x, y) && !at(x, y) && !stAt(x, y) && ter(x, y).cost.foot < 99) out.push([x, y]); });
-  return out;
+/* ---------- grooves (commander powers) ---------- */
+function grooveTargets(u){ var out = []; for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (dist(x, y, u.x, u.y) <= 5) out.push([x, y]); return out; }
+function cross(x, y){ return [[x, y], [x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].filter(function(p){ return M(p[0], p[1]); }); }
+function useGroove(u, tx, ty){
+  var gv = KIND[u.k].groove, t = u.t; G.groove[t] = 0; hud();
+  banner(GROOVE[gv].n + " !", cmdName(t), t, 1100); sfx("fanfare", .5, 1.3);
+  anim(u, "atk", true);
+  var p = wait(700);
+  if (gv === "rally") p = p.then(function(){
+    G.units.forEach(function(o){ if (alive(o) && o.t === t && dist(o.x, o.y, u.x, u.y) <= 2 && o.hp < 100) { o.hp = Math.min(100, o.hp + 30); floatText(o, "+3", "heal"); refreshUnit(o); var c = center(o); fxSprite("boom.png", 9, 1, 9, 0, c[0], c[1], 40, 40); } });
+    sfx("drop", .7); return wait(700);
+  });
+  if (gv === "volley") p = p.then(function(){
+    var cells = cross(tx, ty), q = Promise.resolve();
+    cells.forEach(function(c, i){ q = q.then(function(){ sfx("bow", .5, 1 + i * .05); return projectile([u.x * S + S / 2, u.y * S - 20], {x: c[0], y: c[1]}, "arrow"); }); });
+    return q.then(function(){
+      var dead = [];
+      cells.forEach(function(c){
+        var o = at(c[0], c[1]); if (o && o.t !== t) { var dm = Math.min(o.hp, 30); o.hp -= dm; hurt(o); floatText(o, "−" + dm + " %"); refreshUnit(o); if (o.hp <= 0) dead.push(o); }
+        var s = stAt(c[0], c[1]); if (s && s.t !== t && s.hp > 0) { var ds = Math.min(s.hp, 15); s.hp -= ds; floatText(s, "−" + ds + " %"); if (s.hp <= 0) dead.push(s); }
+      });
+      sfx("arrowhit", .9); shake();
+      var k = wait(400); dead.forEach(function(o){ k = k.then(function(){ return o.st ? razeStructure(o) : kill(o, t); }); }); return k;
+    });
+  });
+  if (gv === "frenzy") p = p.then(function(){
+    G.units.forEach(function(o){ if (alive(o) && o !== u && o.t === t && o.done && dist(o.x, o.y, u.x, u.y) <= 2) { o.done = false; floatText(o, "Rejoue !", "gold"); refreshUnit(o); } });
+    sfx("captured", .6); return wait(600);
+  });
+  return p.then(function(){ u.done = true; refreshAll(); });
 }
-function recruit(k, t, spot){
-  G.gold[t] -= KIND[k].cost; sfx("coins", .8);
-  var u = addUnit(k, t, spot[0], spot[1]); u.done = true; var e = makeEl(u); e.classList.add("fresh"); refreshAll(); return u;
+
+/* ---------- recruiting (one unit per barracks per day, it appears on the barracks) ---------- */
+function canRecruitAt(p, t){ return p && p.owner === t && TER[p.c].make && !at(p.x, p.y) && !G.used[key(p.x, p.y)]; }
+function recruit(k, t, x, y){
+  G.gold[t] -= KIND[k].cost; G.used[key(x, y)] = 1; sfx("coins", .8);
+  var u = addUnit(k, t, x, y); u.done = true; var e = makeEl(u); e.classList.add("fresh"); refreshAll(); return u;
 }
-function iconStyle(k, t){
-  var a = AN[k], fw = a.fw, size = 40, sc = size / (fw * .5), w = fw * sc;
-  return "background-image:url(" + sheet({k: k, t: t}) + ");background-size:" + (a.cols * w) + "px " + (a.rows * w) + "px;background-position:" + (-(w - size) / 2) + "px " + (-(w * a.foot - size * .86)) + "px";
-}
-function recruitMenu(at0, spots){
-  closeMenu(); clearMarks();
-  spots.forEach(function(s){ mark(s[0], s[1], "spawn"); });
-  var t = G.turn, m = document.createElement("div"); m.className = "menu";
-  m.innerHTML = '<h4>Recruter</h4>' + ORDER.map(function(k){ var K = KIND[k], ok = G.gold[t] >= K.cost;
-    return '<button type="button" data-k="' + k + '"' + (ok ? '' : ' disabled') + '><span class="ico" style="' + iconStyle(k, t) + '"></span><span>' + K.n + '<small>' + K.good + '</small></span><span class="price"><i class="coin"></i>' + fmt(K.cost) + '</span></button>'; }).join("")
-    + '<button type="button" data-k="">Fermer</button>';
-  var left = at0[0] * S + S + 6, top = at0[1] * S - 30; if (at0[0] > W - 6) left = at0[0] * S - 290;
-  m.style.left = left + "px"; m.style.top = Math.max(-40, Math.min(top, H * S - 360)) + "px";
-  $("board").appendChild(m); phase = "recruit"; sfx("click", .55);
+function recruitMenu(p){
+  closeMenu(); clearMarks(); mark(p.x, p.y, "spawn");
+  var t = G.turn, m = document.createElement("div"); m.className = "rmenu wood";
+  m.innerHTML = '<h4><span class="rib t' + t + '">Recruter</span></h4>' + ORDER.map(function(k){ var K = KIND[k], ok = G.gold[t] >= K.cost;
+    return '<button class="r" type="button" data-k="' + k + '"' + (ok ? '' : ' disabled') + '><span class="ico" style="' + portrait(k, t, 44) + '"></span><span><b>' + K.n + '</b><small>' + K.role + '</small></span><span class="pr"><i class="coin"></i> ' + K.cost + '</span></button>'; }).join("");
+  var left = p.x * S + S + 6, top = p.y * S - 40; if (p.x > W - 6) left = p.x * S - 310;
+  m.style.left = left + "px"; m.style.top = Math.max(-40, Math.min(top, H * S - 330)) + "px";
+  $("board").appendChild(m); phase = "recruit"; sfx("click", .5);
   m.addEventListener("click", function(ev){
-    var b = ev.target.closest("button"); if (!b) return; if (b.disabled) { sfx("error", .6); return; } ev.stopPropagation(); closeMenu(); clearMarks(); phase = "idle"; if (!b.dataset.k) sfx("back", .5);
-    var k = b.dataset.k; if (!k) return;
-    logAct({a: "rec", k: k, t: t, x: spots[0][0], y: spots[0][1]}); var u = recruit(k, t, spots[0]); showUnit(u); save();
+    var b = ev.target.closest("button"); if (!b) return; if (b.disabled) { sfx("error", .6); return; } ev.stopPropagation(); closeMenu(); clearMarks(); phase = "idle";
+    var k = b.dataset.k; logAct({a: "rec", k: k, t: t, x: p.x, y: p.y}); var u = recruit(k, t, p.x, p.y); showUnit(u); save();
   });
 }
 
 /* ---------- turn flow ---------- */
-var sel = null, phase = "idle", busy = false, origin = null, R = null;
+var sel = null, phase = "idle", busy = false, origin = null, R = null, aimMoved = false;
 function clearMarks(){ $("marks").innerHTML = ""; hideFc(); }
 function mark(x, y, cls){ var m = document.createElement("div"); m.className = "mark " + cls; m.style.left = x * S + "px"; m.style.top = y * S + "px"; $("marks").appendChild(m); return m; }
+/* Advance Wars arrow: the path from the unit to the tile under the cursor */
+function drawArrow(path){
+  var old = $("marks").querySelector(".arrow"); if (old) old.remove();
+  if (!path || path.length < 2) return;
+  var pts = path.map(function(p){ return (p[0] * S + S / 2) + "," + (p[1] * S + S / 2); }).join(" ");
+  var l = path[path.length - 1], b = path[path.length - 2], ang = Math.atan2(l[1] - b[1], l[0] - b[0]) * 180 / Math.PI;
+  var svg = '<svg class="arrow" width="' + W * S + '" height="' + H * S + '"><polyline points="' + pts + '" fill="none" stroke="#3b2a1a" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + pts + '" fill="none" stroke="#ffe9a8" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>'
+    + '<g transform="translate(' + (l[0] * S + S / 2) + ',' + (l[1] * S + S / 2) + ') rotate(' + ang + ')"><path d="M-6 -17 L16 0 L-6 17 Z" fill="#ffe9a8" stroke="#3b2a1a" stroke-width="5" stroke-linejoin="round"/></g></svg>';
+  $("marks").insertAdjacentHTML("beforeend", svg);
+}
 function select(u){
   sfx("select", .55);
   sel = u; phase = "move"; origin = {x: u.x, y: u.y}; R = reach(u); clearMarks();
   Object.keys(R).forEach(function(k){ mark(R[k].x, R[k].y, "mv"); });
   var seen = {}; (KIND[u.k].ind ? [R[key(u.x, u.y)]] : Object.keys(R).map(function(k){ return R[k]; })).forEach(function(n){ targetsFrom(u, n.x, n.y).forEach(function(o){ if (!seen[o.id]) { seen[o.id] = 1; mark(o.x, o.y, "atk"); } }); });
-  refreshAll(); showUnit(u);
+  cursorTo(u.x, u.y); refreshAll(); showUnit(u);
 }
 function deselect(){ sel = null; phase = "idle"; R = null; clearMarks(); closeMenu(); if (G) refreshAll(); }
-function closeMenu(){ var m = document.querySelector(".menu"); if (m) m.remove(); }
+function closeMenu(){ document.querySelectorAll(".menu,.rmenu").forEach(function(m){ m.remove(); }); }
 function openMenu(u){
   closeMenu(); clearMarks();
   var moved = u.x !== origin.x || u.y !== origin.y, tg = KIND[u.k].ind && moved ? [] : targetsFrom(u, u.x, u.y), items = [];
-  if (tg.length) items.push(["atk", "Attaquer", tg.length + " cible" + (tg.length > 1 ? "s" : "")]);
-  if (canCapture(u, u.x, u.y)) { var p = propAt(u.x, u.y), left = p.by === u.id ? p.pts : 20; items.push(["cap", "Capturer", "−" + Math.floor(hp10(u) * KIND[u.k].cap) + " sur " + left + " points"]); }
-  if (KIND[u.k].blast) items.push(["boom", "Exploser", "4 cases autour, alliés compris"]);
+  if (tg.length) items.push(["atk", "Attaquer", tg.length > 1 ? tg.length + " cibles" : ""]);
+  if (canCapture(u, u.x, u.y)) { var p = propAt(u.x, u.y), left = p.by === u.id ? p.pts : 20; items.push(["cap", "Capturer", Math.max(0, left - hp10(u)) + " restants"]); }
+  if (KIND[u.k].cmd && G.groove[u.t] >= 100) items.push(["groove", GROOVE[KIND[u.k].groove].n, "pouvoir"]);
+  if (KIND[u.k].blast) items.push(["boom", "Exploser", "alliés aussi"]);
   items.push(["wait", "Attendre", ""]);
   items.push(["undo", "Annuler", ""]);
   var m = document.createElement("div"); m.className = "menu";
-  m.innerHTML = items.map(function(it, i){ return '<button type="button" data-a="' + it[0] + '"' + (i === 0 ? ' class="main"' : '') + '><span>' + it[1] + (it[2] ? '<small>' + it[2] + '</small>' : '') + '</span></button>'; }).join("");
-  var lft = u.x * S + S + 6, top = u.y * S - 10; if (u.x > W - 4) lft = u.x * S - 180;
-  m.style.left = lft + "px"; m.style.top = Math.max(0, Math.min(top, H * S - 200)) + "px";
+  m.innerHTML = items.map(function(it){ return '<button class="pbtn' + (it[0] === "groove" ? " on" : "") + '" type="button" data-a="' + it[0] + '">' + it[1] + (it[2] ? '<small>' + it[2] + '</small>' : '') + '</button>'; }).join("");
+  var lft = u.x * S + S + 6, top = u.y * S - 10; if (u.x > W - 4) lft = u.x * S - 196;
+  m.style.left = lft + "px"; m.style.top = Math.max(0, Math.min(top, H * S - items.length * 34)) + "px";
   $("board").appendChild(m); phase = "menu";
-  if (KIND[u.k].blast) m.querySelector('[data-a="boom"]').addEventListener("mouseenter", function(){ [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d){ if (M(u.x + d[0], u.y + d[1])) mark(u.x + d[0], u.y + d[1], "blast"); }); });
+  if (KIND[u.k].blast) m.querySelector('[data-a="boom"]').addEventListener("mouseenter", function(){ [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d){ if (M(u.x + d[0], u.y + d[1])) mark(u.x + d[0], u.y + d[1], "zone"); }); });
   m.addEventListener("click", function(ev){
     var b = ev.target.closest("button"); if (!b) return; ev.stopPropagation();
     var a = b.dataset.a; closeMenu(); clearMarks(); sfx(a === "undo" ? "back" : "click", .55);
@@ -837,20 +872,16 @@ function openMenu(u){
     else if (a === "undo") { pendingMove = null; u.x = origin.x; u.y = origin.y; place(u); select(u); }
     else if (a === "atk") { phase = "aim"; aimMoved = moved; tg.forEach(function(o){ mark(o.x, o.y, "atk"); }); }
     else if (a === "cap") { commitMove(); logAct({a: "cap", id: u.id}); capture(u); finish(u); }
-    else if (a === "boom") { commitMove(); logAct({a: "boom", id: u.id}); busy = true; explode(u).then(function(){ busy = false; sel = null; phase = "idle"; refreshAll(); checkEnd(); save(); }); }
+    else if (a === "boom") { commitMove(); logAct({a: "boom", id: u.id}); busy = true; hud(); explode(u).then(function(){ busy = false; sel = null; phase = "idle"; refreshAll(); save(); }); }
+    else if (a === "groove") {
+      if (KIND[u.k].groove === "volley") { phase = "groove"; grooveTargets(u).forEach(function(p){ mark(p[0], p[1], "mv"); }); toast("Choisis où tirer"); }
+      else { commitMove(); logAct({a: "groove", id: u.id}); busy = true; hud(); useGroove(u).then(function(){ busy = false; finish(u); }); }
+    }
   });
 }
-var aimMoved = false;
 function finish(u){
-  u.done = true; sel = null; phase = "idle"; clearMarks(); refreshAll(); checkEnd(); save();
-  if (G.winner == null && human(G.turn) && G.units.every(function(o){ return o.t !== G.turn || !alive(o) || o.done; })) $("endturn").classList.add("pulse");
-}
-function checkEnd(){
-  if (G.winner != null) return;
-  [0, 1].forEach(function(t){
-    var has = G.units.some(function(u){ return alive(u) && u.t === t; });
-    if (!has && G.gold[t] + income(t) < 1000 && G.winner == null) win(1 - t, sideName(t) + " n’a plus d’unité ni de quoi recruter.");
-  });
+  u.done = true; sel = null; phase = "idle"; clearMarks(); refreshAll(); save();
+  if (G.winner == null && human(G.turn) && G.units.every(function(o){ return o.t !== G.turn || !alive(o) || o.done; })) $("endturn").classList.add("on");
 }
 function win(t, why){
   if (G.winner != null) return; G.winner = t; G.why = why; sfx("fanfare", .9); sfxLater(300, "win", .8);
@@ -858,79 +889,58 @@ function win(t, why){
   showEnd();
 }
 function showEnd(){
-  var t = G.winner, o = document.createElement("div"); o.className = "endov t" + t;
-  o.style.backgroundImage = "linear-gradient(rgba(5,8,14,.72),rgba(5,8,14,.86)),url(" + ART.rift + ")";
-  var title = G.mode === "local" ? TEAM[t] + " gagne" : human(t) ? "Victoire !" : "Défaite";
-  o.innerHTML = '<div class="box"><h2>' + title + '</h2><p>' + G.why + '</p><button class="btn gold" type="button">Nouvelle partie</button></div>';
+  var t = G.winner, o = document.createElement("div"); o.className = "overlay endov";
+  var title = G.mode === "local" ? TEAM[t] + " gagne" : human(t) ? "Victoire !" : "Défaite…";
+  o.innerHTML = '<div class="dlg wood endbox"><h2><span class="rib t' + t + '">' + title + '</span></h2><p>' + G.why + '</p><p class="lead">' + G.day + ' jours · ' + cmdName(t) + ' l’emporte</p><div class="foot" style="justify-content:center"><button class="pbtn big" type="button">Nouvelle partie</button></div></div>';
   document.body.appendChild(o); o.querySelector("button").onclick = function(){ o.remove(); openLauncher(); };
   hud();
 }
-function banner(sub){
-  var b = document.createElement("div"); b.className = "banner t" + G.turn;
-  b.innerHTML = '<div>' + sideName(G.turn) + '<small>' + sub + '</small></div>'; document.body.appendChild(b);
-  setTimeout(function(){ b.remove(); }, 1700);
+function banner(title, sub, t, ms){
+  var b = document.createElement("div"); b.className = "banner";
+  b.innerHTML = '<span class="rib t' + t + '">' + title + (sub ? '<small>' + sub + '</small>' : '') + '</span>'; document.body.appendChild(b);
+  setTimeout(function(){ b.remove(); }, ms || 1600);
 }
-/* start of a side's turn: gold, healing on its buildings, its turrets fire, the Baron hits whoever stands next to it,
-   the jungle comes back */
+/* start of a side's turn: gold, healing on its buildings and for its commander, a little Groove */
 function startTurn(replaying){
-  var t = G.turn, inc = income(t); G.gold[t] += inc;
+  var t = G.turn, inc = income(t); G.gold[t] += inc; G.used = {};
   G.units.forEach(function(u){ if (u.t === t) u.done = false; });
-  banner("Jour " + G.day + " · +" + fmt(inc) + " PO"); sfx("turn", .7); sfxLater(450, "coins2", .7);
-  drawUnits(); refreshAll();
-  busy = true;
-  var seq = wait(1100);
-  G.units.forEach(function(u){ if (alive(u) && u.t === t && u.hp < 100) { var p = propAt(u.x, u.y); if (p && p.owner === t && TER[p.c].heal) { seq = seq.then(function(){ u.hp = Math.min(100, u.hp + 20); floatText(u, "+2", "heal"); sfx("drop", .5); refreshUnit(u); return wait(150); }); } } });
-  G.sts.forEach(function(s){
-    if (s.k !== "tower" || s.t !== t) return;
-    seq = seq.then(function(){
-      if (s.hp <= 0 || G.winner != null) return;
-      var foes = G.units.filter(function(u){ return alive(u) && u.t === 1 - t && dist(u.x, u.y, s.x, s.y) <= 2; }).sort(function(a, b){ return a.hp - b.hp; });
-      if (!foes.length) return; var v = foes[0];
-      sfx("bow", .8, .9); return projectile([s.x * S + S / 2, s.y * S - 30], v, "arrow").then(function(){ sfx("arrowhit", .9); var dm = Math.min(v.hp, TOWER_SHOT); v.hp -= dm; hurt(v); floatText(v, "−" + dm / 10); refreshUnit(v); if (v.hp <= 0) return kill(v, t); return wait(250); });
-    });
-  });
-  seq = seq.then(function(){
-    var B = G.units.filter(function(u){ return u.k === "baron" && alive(u); })[0]; if (!B) return;
-    var near = G.units.filter(function(u){ return alive(u) && u.t === t && dist(u.x, u.y, B.x, B.y) === 1; });
-    var p = Promise.resolve();
-    near.forEach(function(v){ p = p.then(function(){
-      face(B, v.x < B.x); anim(B, "atk", true); sfx("woosh1", .6, .7);
-      return wait(300).then(function(){ burn(v); sfx("punch", .7, .7); var dm = Math.min(v.hp, BARON_HIT); v.hp -= dm; hurt(v); floatText(v, "−" + dm / 10); refreshUnit(v); if (v.hp <= 0) return kill(v, 2); return wait(350); });
-    }); });
-    return p;
-  });
-  if (t === 0) seq = seq.then(function(){
-    G.camps.forEach(function(cp){ if (cp.back && G.day >= cp.back && !at(cp.x, cp.y)) { cp.back = 0; var u = addUnit("sheep", 2, cp.x, cp.y); makeEl(u).classList.add("fresh"); } });
-    var bn = G.baron; if (bn && bn.back && G.day >= bn.back && !at(bn.x, bn.y)) { bn.back = 0; var b = addUnit("baron", 2, bn.x, bn.y); makeEl(b).classList.add("fresh"); splash("Le Baron Nashor est de retour", "Il attend au centre de la carte", ART.baronSplash, 2); sfx("boom1", .6, .6); }
+  G.groove[t] = Math.min(100, G.groove[t] + 8);
+  banner("Jour " + G.day, sideName(t) + " · " + cmdName(t) + " · +" + inc + " or", t); sfx("turn", .7); sfxLater(450, "coins2", .7);
+  drawUnits(); refreshAll(); $("cursor").hidden = true;
+  busy = true; hud();
+  var seq = wait(1000);
+  G.units.forEach(function(u){
+    if (!alive(u) || u.t !== t || u.hp >= 100) return;
+    var p = propAt(u.x, u.y), heal = (p && p.owner === t && TER[p.c].heal ? 20 : 0) + (KIND[u.k].cmd ? 5 : 0);
+    if (heal) seq = seq.then(function(){ u.hp = Math.min(100, u.hp + heal); floatText(u, "+" + heal + " %", "heal"); sfx("drop", .45); refreshUnit(u); return wait(140); });
   });
   return seq.then(function(){
     if (replaying) return;
-    busy = false; refreshAll(); checkEnd(); save(); if (G.mode === "online") netBar();
+    busy = false; refreshAll(); save(); if (G.mode === "online") netBar();
+    showHint();
     if (G.winner == null && G.mode === "ai" && G.turn === 1) return aiPlay();
   });
 }
 function endTurn(){
   if (busy || G.winner != null) return;
-  deselect(); $("endturn").classList.remove("pulse");
-  if (G.buff[G.turn] > 0) G.buff[G.turn]--;
+  deselect(); $("endturn").classList.remove("on");
   G.turn = 1 - G.turn; if (G.turn === 0) G.day++;
   save();
-  if (G.mode === "online") { netPush(); if (!human(G.turn)) { netWaiting(); return; } }
+  if (G.mode === "online") { netPush(); if (!human(G.turn)) { netWaiting(); hud(); return; } }
   startTurn();
 }
 
 /* ---------- the computer player ----------
-   Each unit in turn (artillery first, scouts last) looks at every tile it can reach and every action from there,
+   Each unit in turn (siege first, commander last) looks at every tile it can reach and every action from there,
    and scores it: damage dealt × what the target is worth, minus the riposte, buildings captured,
    how much closer it gets to its goal, cover, and (in Normal) how much the enemy could hurt it there.
-   Then it recruits with what's left. It only knows what it can see: units in the bushes fool it too. */
+   It guards its commander, uses its Groove when it pays, then recruits. It doesn't see into bushes either. */
 function valueOf(o){
-  if (o.st) return o.k === "nexus" ? 14000 : 3500;
-  if (o.k === "baron") return 5000;
-  if (o.k === "sheep") return 1100;
-  return KIND[o.k].cost * (1 + .15 * (o.rank || 0));
+  if (o.st) return 9000;
+  if (KIND[o.k].cmd) return 6000;
+  return KIND[o.k].cost * 10 * (1 + .15 * (o.rank || 0));
 }
-function field(goals, cls){   /* cost to reach any goal tile, for one kind of walker, ignoring units */
+function field(goals, cls){
   var d = {}, open = [];
   goals.forEach(function(gl){ var k = key(gl[0], gl[1]); if (d[k] == null) { d[k] = 0; open.push([gl[0], gl[1], 0]); } });
   while (open.length) {
@@ -947,9 +957,10 @@ function around(x, y){ return [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].f
 function aiGoals(t, role){
   var out = [];
   if (role === "cap") Object.keys(G.props).forEach(function(k){ var p = G.props[k]; if (p.owner !== t) out.push([p.x, p.y]); });
+  else if (role === "home") { var c = G.sts.filter(function(s){ return s.t === t; })[0]; if (c) around(c.x, c.y).forEach(function(p){ out.push(p); }); }
   else {
     G.units.forEach(function(o){ if (alive(o) && o.t === 1 - t && seenBy(o, t)) around(o.x, o.y).forEach(function(p){ out.push(p); }); });
-    G.sts.forEach(function(s){ if (s.t === 1 - t && s.hp > 0 && (s.k === "tower" || !shielded(s))) around(s.x, s.y).forEach(function(p){ out.push(p); }); });
+    G.sts.forEach(function(s){ if (s.t === 1 - t && s.hp > 0) around(s.x, s.y).forEach(function(p){ out.push(p); }); });
   }
   return out;
 }
@@ -959,62 +970,84 @@ function aiThreat(u, x, y){
     if (!alive(e) || e.t !== 1 - u.t || !seenBy(e, u.t) || !KIND[e.k].rng) return;
     var K = KIND[e.k], reachD = K.ind ? K.rng[1] : K.mv + K.rng[1];
     if (dist(e.x, e.y, x, y) > reachD) return;
-    th += Math.min(v.hp, dmgOf(e, v, 4, false)) / 100 * valueOf(u);
+    th += Math.min(v.hp, dmgOf(e, v, 2, false)) / 100 * valueOf(u);
   });
-  G.sts.forEach(function(s){ if (s.k === "tower" && s.hp > 0 && s.t === 1 - u.t && dist(s.x, s.y, x, y) <= 2) th += TOWER_SHOT / 100 * valueOf(u); });
   return Math.min(th, valueOf(u) * 1.2);
 }
 function aiPos(u, n, fl, easy){
-  var s = ter(n.x, n.y).def * (u.hp < 100 ? 60 : 25);
-  var d = fl[key(n.x, n.y)]; s -= (d == null ? 30 : d) * 110;
+  var K = KIND[u.k], s = ter(n.x, n.y).def * (u.hp < 100 ? 60 : 25);
+  var d = fl[key(n.x, n.y)]; s -= (d == null ? 30 : d) * (K.cmd ? 60 : 110);
   if (u.hp <= 50) { var p = propAt(n.x, n.y); if (p && p.owner === u.t && TER[p.c].heal) s += 900; }
-  if (u.k === "tnt" || u.k === "arch") G.units.forEach(function(e){ if (alive(e) && e.t === 1 - u.t && seenBy(e, u.t) && dist(e.x, e.y, n.x, n.y) === 1) s -= u.k === "tnt" ? 900 : 300; });
-  if (easy) s += Math.random() * 600; else s -= aiThreat(u, n.x, n.y) * .7;
+  if (u.k === "art" || u.k === "arc") G.units.forEach(function(e){ if (alive(e) && e.t === 1 - u.t && seenBy(e, u.t) && dist(e.x, e.y, n.x, n.y) === 1) s -= u.k === "art" ? 900 : 500; });
+  if (u.k === "mil") { var c = cmdOf(u.t); if (c && dist(c.x, c.y, n.x, n.y) === 1) s += 120; }
+  if (u.k === "epe") G.units.forEach(function(o){ if (o !== u && alive(o) && o.t === u.t && o.k === "epe" && dist(o.x, o.y, n.x, n.y) === 1) s += 150; });
+  var p2 = propAt(n.x, n.y); if (p2 && TER[p2.c].make && p2.owner === u.t && !K.cmd) s -= 400;   /* don't sit on your own barracks */
+  if (easy) s += Math.random() * 600; else s -= aiThreat(u, n.x, n.y) * (K.cmd ? 1.6 : AGGR);
   return s;
 }
 function aiAct(u, easy){
-  var t = u.t, R0 = reach(u), best = null;
+  var t = u.t, K = KIND[u.k], R0 = reach(u), best = null;
   var role = "fight";
-  if (KIND[u.k].cap) {
+  if (K.cap) {
     var capG = aiGoals(t, "cap");
     if (capG.length) {
-      var fc = field(capG, KIND[u.k].cls), ff = field(aiGoals(t, "fight"), KIND[u.k].cls), k0 = key(u.x, u.y);
-      if (u.k === "pawn" || (fc[k0] != null && (ff[k0] == null || fc[k0] <= ff[k0] + 2))) role = "cap";
+      var fc = field(capG, K.cls), ff = field(aiGoals(t, "fight"), K.cls), k0 = key(u.x, u.y);
+      if (u.k === "mil" || (fc[k0] != null && (ff[k0] == null || fc[k0] <= ff[k0] + 2))) role = "cap";
     }
   }
-  var goals = aiGoals(t, role); if (!goals.length) goals = aiGoals(t, role === "cap" ? "fight" : "cap");
-  var fl = field(goals, KIND[u.k].cls);
+  if (K.cmd) { var foes = G.units.filter(function(o){ return alive(o) && o.t === 1 - t; }); role = foes.some(function(o){ var c = G.sts.filter(function(s){ return s.t === t; })[0]; return c && dist(o.x, o.y, c.x, c.y) <= 5; }) ? "fight" : role === "cap" ? "cap" : "home"; }
+  var goals = aiGoals(t, role); if (!goals.length) goals = aiGoals(t, "fight");
+  var fl = field(goals, K.cls);
   function consider(o){ if (!best || o.score > best.score) best = o; }
   Object.keys(R0).forEach(function(k){
     var n = R0[k], moved = n.x !== u.x || n.y !== u.y, v = Object.assign({}, u, {x: n.x, y: n.y}), base = aiPos(u, n, fl, easy);
     consider({type: "wait", n: n, score: base});
-    if (!(KIND[u.k].ind && moved)) targetsFrom(v, n.x, n.y).forEach(function(d){
-      var crit = critOf(v, d, moved), dm = Math.min(d.hp, dmgOf(v, d, 4.5, crit)), kill = dm >= d.hp;
-      var val = valueOf(d) * dm / (d.st ? d.max : 100) + (kill ? valueOf(d) * .5 : 0);
-      if (d.k === "baron" && !kill) val *= .6;
-      if (!kill && canCounter(d, v)) { var d2 = Object.assign({}, d, {hp: d.hp - dm}); val -= valueOf(u) * Math.min(v.hp, dmgOf(d2, v, 4.5, false)) / 100 * .9; }
+    if (!(K.ind && moved)) targetsFrom(v, n.x, n.y).forEach(function(d){
+      var crit = critOf(v, d, moved), dm = Math.min(d.hp, dmgOf(v, d, 2, crit)), killIt = dm >= d.hp;
+      var val = valueOf(d) * dm / 100 + (killIt ? valueOf(d) * .6 : 0);
+      if (killIt && (d.st || KIND[d.k].cmd)) val += 50000;
+      if (!killIt && canCounter(d, v)) { var d2 = Object.assign({}, d, {hp: d.hp - dm}); val -= valueOf(u) * Math.min(v.hp, dmgOf(d2, v, 2, false)) / 100 * (K.cmd ? 1.5 : .9); }
       consider({type: "atk", n: n, d: d, moved: moved, score: base + val + 200});
     });
     if (canCapture(u, n.x, n.y)) {
-      var p = propAt(n.x, n.y), pts = p.by === u.id && !moved ? p.pts : 20, dec = Math.floor(hp10(u) * KIND[u.k].cap);
-      var worth = (TER[p.c].inc || 1500) + (p.owner === 1 - t ? 1200 : 0);
-      consider({type: "cap", n: n, score: base + worth * 1.4 * Math.min(1, dec / pts) + (dec >= pts ? worth * 2 : 0) + 500});
+      var p = propAt(n.x, n.y), pts = p.by === u.id && !moved ? p.pts : 20, dec = hp10(u);
+      var worth = (TER[p.c].inc || 100) * 20 + (TER[p.c].make ? 1500 : 0) + (p.owner === 1 - t ? 1500 : 0);
+      consider({type: "cap", n: n, score: base + worth * Math.min(1, dec / pts) + (dec >= pts ? worth * 1.5 : 0) + 400});
     }
-    if (KIND[u.k].blast) {
+    if (K.blast) {
       var sc = -valueOf(u);
-      G.units.forEach(function(o){ if (!alive(o) || o === u || dist(o.x, o.y, n.x, n.y) !== 1) return; var dm2 = Math.min(o.hp, BLAST), vv = valueOf(o) * dm2 / 100 + (dm2 >= o.hp ? valueOf(o) * .5 : 0); sc += o.t === t ? -vv * 1.3 : o.t === 2 && o.k === "sheep" ? vv * .3 : vv; });
-      G.sts.forEach(function(s){ if (s.hp > 0 && s.t === 1 - t && !shielded(s) && dist(s.x, s.y, n.x, n.y) === 1) sc += valueOf(s) * Math.min(s.hp, BLAST_ST) / s.max; });
+      G.units.forEach(function(o){ if (!alive(o) || o === u || dist(o.x, o.y, n.x, n.y) !== 1) return; var dm2 = Math.min(o.hp, BLAST), vv = valueOf(o) * dm2 / 100 + (dm2 >= o.hp ? valueOf(o) * .6 : 0) + (dm2 >= o.hp && KIND[o.k].cmd ? 50000 : 0); sc += o.t === t ? -vv * 1.3 : vv; });
+      G.sts.forEach(function(s){ if (s.hp > 0 && s.t === 1 - t && dist(s.x, s.y, n.x, n.y) === 1) sc += valueOf(s) * Math.min(s.hp, BLAST_ST) / 100; });
       if (sc > 0) consider({type: "boom", n: n, score: base + sc});
     }
   });
   if (!best) { u.done = true; return Promise.resolve(); }
-  return moveUnit(u, pathTo(best.n)).then(function(res){
+  cursorTo(u.x, u.y);
+  return wait(easy ? 120 : 220).then(function(){ return moveUnit(u, pathTo(best.n)); }).then(function(res){
     if (res.ambush || !alive(u)) { u.done = true; return; }
-    if (best.type === "atk" && (alive(best.d) || best.d.st && best.d.hp > 0)) return attack(u, best.d, best.moved).then(function(){ u.done = true; });
-    if (best.type === "cap") { capture(u); u.done = true; return wait(500); }
+    if (best.type === "atk" && best.d.hp > 0) { cursorTo(best.d.x, best.d.y); return attack(u, best.d, best.moved).then(function(){ u.done = true; }); }
+    if (best.type === "cap") { capture(u); u.done = true; return wait(450); }
     if (best.type === "boom") return explode(u);
     u.done = true;
-  }).then(function(){ refreshAll(); checkEnd(); });
+  }).then(function(){ refreshAll(); });
+}
+function aiGroove(t, easy, phase0){
+  var c = cmdOf(t); if (!c || G.groove[t] < 100 || G.winner != null) return Promise.resolve(false);
+  var gv = KIND[c.k].groove;
+  if (gv === "rally" && phase0) {
+    var heal = 0; G.units.forEach(function(o){ if (alive(o) && o.t === t && dist(o.x, o.y, c.x, c.y) <= 2) heal += Math.min(30, 100 - o.hp); });
+    if (heal >= 60) return useGroove(c).then(function(){ c.done = false; return true; });
+  }
+  if (gv === "volley" && phase0) {
+    var best = null, bs = 0;
+    grooveTargets(c).forEach(function(p){ var sc = 0; cross(p[0], p[1]).forEach(function(q){ var o = at(q[0], q[1]); if (o && o.t === 1 - t && seenBy(o, t)) sc += valueOf(o) * Math.min(o.hp, 30) / 100 + (o.hp <= 30 ? valueOf(o) * .6 + (KIND[o.k].cmd ? 50000 : 0) : 0); }); if (sc > bs) { bs = sc; best = p; } });
+    if (best && bs >= 1500) return useGroove(c, best[0], best[1]).then(function(){ c.done = false; return true; });
+  }
+  if (gv === "frenzy" && !phase0) {
+    var n = G.units.filter(function(o){ return alive(o) && o !== c && o.t === t && o.done && dist(o.x, o.y, c.x, c.y) <= 2; }).length;
+    if (n >= 2 && !c.done) return useGroove(c).then(function(){ return true; });
+  }
+  return Promise.resolve(false);
 }
 function aiPick(t, gold, easy){
   var can = ORDER.filter(function(k){ return KIND[k].cost <= gold; }); if (!can.length) return null;
@@ -1022,179 +1055,206 @@ function aiPick(t, gold, easy){
   var mine = G.units.filter(function(u){ return alive(u) && u.t === t; }), foes = G.units.filter(function(u){ return alive(u) && u.t === 1 - t; });
   var cnt = function(list, k){ return list.filter(function(u){ return u.k === k; }).length; };
   var props = Object.keys(G.props).filter(function(k){ return G.props[k].owner !== t; }).length;
-  var capers = cnt(mine, "pawn") + cnt(mine, "war");
-  if (capers < Math.min(4, Math.ceil(props / 2)) && cnt(mine, "pawn") < 3 && can.indexOf("pawn") >= 0) return "pawn";
-  var w = {war: 3, arch: 2 + cnt(foes, "war") * .5, torch: 1 + cnt(foes, "arch") + cnt(foes, "tnt"), tnt: G.sts.some(function(s){ return s.t === 1 - t && s.hp > 0; }) && gold >= 6000 ? 2 : .4, barrel: .3 + (foes.length > 4 ? .8 : 0), pawn: .5};
-  var bestK = null, bw = -1; can.forEach(function(k){ var x = (w[k] || .1) * (.8 + Math.random() * .4) - cnt(mine, k) * .35; if (x > bw) { bw = x; bestK = k; } });
+  if (cnt(mine, "mil") < Math.min(3, Math.ceil(props / 3)) && can.indexOf("mil") >= 0) return "mil";
+  var w = {epe: 3 + cnt(foes, "pil"), arc: 2 + cnt(foes, "epe") * .6, pil: 1.5 + cnt(foes, "arc") + cnt(foes, "art"), art: gold >= 1000 ? 1.6 : .3, ton: .4 + (foes.length > 5 ? .6 : 0), mil: .6};
+  var bestK = null, bw = -1; can.forEach(function(k){ var x = (w[k] || .1) * (.8 + Math.random() * .4) - cnt(mine, k) * .3; if (x > bw) { bw = x; bestK = k; } });
   return bestK;
 }
 function aiRecruit(t, easy){
   var p = Promise.resolve();
-  for (var i = 0; i < 6; i++) p = p.then(function(){
-    if (G.winner != null) return;
-    var spots = spawnSpots(t);
-    Object.keys(G.props).forEach(function(k){ var pr = G.props[k]; if (pr.owner === t && pr.c === "C" && !at(pr.x, pr.y)) spots.push([pr.x, pr.y]); });
-    if (!spots.length) return;
-    var k = aiPick(t, G.gold[t], easy); if (!k) return;
-    recruit(k, t, spots[0]); return wait(300);
-  });
+  Object.keys(G.props).forEach(function(k){ var pr = G.props[k]; p = p.then(function(){
+    if (G.winner != null || !canRecruitAt(pr, t)) return;
+    var k2 = aiPick(t, G.gold[t], easy); if (!k2) return;
+    cursorTo(pr.x, pr.y); recruit(k2, t, pr.x, pr.y); return wait(260);
+  }); });
   return p;
 }
+var AGGR = .7;
+function armyValue(t){ return G.units.reduce(function(n, u){ return n + (alive(u) && u.t === t && !KIND[u.k].cmd ? valueOf(u) * u.hp / 100 : 0); }, 0); }
 function aiPlay(){
-  var t = G.turn, easy = G.ai === "easy"; busy = true; $("aibar").hidden = false;
-  var order = {tnt: 0, arch: 1, war: 2, torch: 3, pawn: 4, barrel: 5};
-  var list = G.units.filter(function(u){ return alive(u) && u.t === t && !u.done; }).sort(function(a, b){ return order[a.k] - order[b.k]; });
-  var p = wait(400);
-  list.forEach(function(u){ p = p.then(function(){ if (G.winner != null || !alive(u) || u.done) return; return aiAct(u, easy).then(function(){ return wait(easy ? 120 : 180); }); }); });
-  return p.then(function(){ if (G.winner == null) return aiRecruit(t, easy); })
-    .then(function(){ return wait(400); })
-    .then(function(){ $("aibar").hidden = true; busy = false; if (G.winner == null) endTurn(); })
+  var t = G.turn, easy = G.ai === "easy"; busy = true; hud(); $("aibar").hidden = false;
+  /* the stronger it is, the less it fears losses: an army sitting at the edge of danger never wins */
+  var ratio = armyValue(t) / Math.max(1, armyValue(1 - t)); AGGR = ratio > 1.6 ? .15 : ratio > 1.15 ? .35 : .7;
+  var order = {art: 0, arc: 1, epe: 2, pil: 3, mil: 4, ton: 5};
+  var run = function(){
+    var list = G.units.filter(function(u){ return alive(u) && u.t === t && !u.done && !KIND[u.k].cmd; }).sort(function(a, b){ return order[a.k] - order[b.k]; });
+    var q = Promise.resolve();
+    list.forEach(function(u){ q = q.then(function(){ if (G.winner != null || !alive(u) || u.done) return; return aiAct(u, easy).then(function(){ return wait(easy ? 100 : 150); }); }); });
+    return q;
+  };
+  var p = wait(300).then(function(){ return aiGroove(t, easy, true); }).then(run)
+    .then(function(){ var c = cmdOf(t); if (!c || G.winner != null) return; return aiGroove(t, easy, false).then(function(used){ if (used) return run(); if (!c.done) return aiAct(c, easy); }); })
+    .then(function(){ if (G.winner == null) return aiRecruit(t, easy); })
+    .then(function(){ return wait(350); });
+  return p.then(function(){ $("aibar").hidden = true; busy = false; if (G.winner == null) endTurn(); })
     .catch(function(e){ console.error(e); $("aibar").hidden = true; busy = false; if (G.winner == null) endTurn(); });
 }
 
-/* ---------- saving (local and AI games) ---------- */
-function save(){ if (!G || G.mode === "online") return; try { localStorage.setItem("esc.save", JSON.stringify(G)); } catch (e) {} }
-function clearSave(){ try { localStorage.removeItem("esc.save"); } catch (e) {} }
-function savedGame(){ try { var s = JSON.parse(localStorage.getItem("esc.save") || "null"); return s && s.v === 1 && s.winner == null ? s : null; } catch (e) { return null; } }
+/* ---------- saving (local and computer games) ---------- */
+function save(){ if (!G || G.mode === "online") return; try { localStorage.setItem("esc.save3", JSON.stringify(G)); } catch (e) {} }
+function clearSave(){ try { localStorage.removeItem("esc.save3"); } catch (e) {} }
+function savedGame(){ try { var s = JSON.parse(localStorage.getItem("esc.save3") || "null"); return s && s.v === 3 && s.winner == null ? s : null; } catch (e) { return null; } }
 
-/* ---------- online (filled in by the network section below) ---------- */
-var netPush = function(){}, netWaiting = function(){};
+/* ---------- online (see the network section below) ---------- */
+var netPush = function(){}, netWaiting = function(){}, RNG_LOG = null, RNG_PLAY = null, pendingMove = null;
+function logAct(o){ if (G && G.mode === "online") NET.acts.push(o); }
+function commitMove(){ if (pendingMove) { logAct({a: "mv", id: pendingMove.id, path: pendingMove.path}); pendingMove = null; } }
 
 /* ---------- input ---------- */
 function cell(ev){ var r = $("board").getBoundingClientRect(), k = r.width / (W * S); var x = Math.floor((ev.clientX - r.left) / k / S), y = Math.floor((ev.clientY - r.top) / k / S); return x >= 0 && y >= 0 && x < W && y < H ? [x, y] : null; }
 function objAt(x, y){ var o = at(x, y); if (o && seenBy(o, viewer())) return o; var s = stAt(x, y); return s && s.hp > 0 ? s : null; }
 $("hit").addEventListener("click", function(ev){
   if (!G || busy || G.winner != null || !human(G.turn)) return;
-  var c = cell(ev); if (!c) return; var x = c[0], y = c[1], o = objAt(x, y), s = stAt(x, y), t = G.turn;
+  var c = cell(ev); if (!c) return; var x = c[0], y = c[1], o = objAt(x, y), t = G.turn;
   if (o && o.st) o = null;
   if (phase === "recruit") { closeMenu(); clearMarks(); phase = "idle"; }
+  if (phase === "groove") {
+    var cu = sel; if (dist(x, y, cu.x, cu.y) > 5) return;
+    clearMarks(); commitMove(); logAct({a: "groove", id: cu.id, x: x, y: y}); busy = true; hud();
+    useGroove(cu, x, y).then(function(){ busy = false; if (G.winner == null) finish(cu); });
+    return;
+  }
   if (phase === "idle" || phase === "move" && !(R && R[key(x, y)])) {
     if (o && o.t === t && !o.done) { select(o); return; }
     deselect();
-    if (s && s.k === "nexus" && s.t === t && s.hp > 0) { var sp = spawnSpots(t); if (sp.length) recruitMenu([x, y], sp); else { floatText(s, "Pas de place autour"); sfx("error", .6); } showStruct(s); return; }
-    var p = propAt(x, y); if (p && p.owner === t && p.c === "C" && !at(x, y)) { recruitMenu([x, y], [[x, y]]); return; }
-    if (o) showUnit(o); else if (s) showStruct(s);
+    var p = propAt(x, y); if (canRecruitAt(p, t)) { recruitMenu(p); return; }
+    if (p && p.owner === t && TER[p.c].make && G.used[key(x, y)]) { toast("Cette caserne a déjà recruté aujourd’hui"); sfx("error", .5); }
+    if (o) showUnit(o); else { var s = stAt(x, y); if (s) showStruct(s); }
     return;
   }
   if (phase === "move") {
-    var node = R[key(x, y)], u = sel; busy = true; clearMarks();
+    var node = R[key(x, y)], u = sel; busy = true; clearMarks(); hud();
     var path = pathTo(node); pendingMove = {id: u.id, path: path};
-    moveUnit(u, path).then(function(res){ busy = false; if (res.ambush) { commitMove(); toast("Embuscade ! Une unité cachée bloquait le passage.", 1 - u.t); finish(u); } else openMenu(u); });
+    moveUnit(u, path).then(function(res){ busy = false; hud(); if (res.ambush) { commitMove(); toast("Embuscade ! Une unité cachée bloquait le passage."); finish(u); } else openMenu(u); });
     return;
   }
   if (phase === "aim") {
     var u2 = sel, tgt = objAt(x, y); if (!tgt || targetsFrom(u2, u2.x, u2.y).indexOf(tgt) < 0) return;
-    busy = true; clearMarks(); commitMove(); logAct({a: "atk", id: u2.id, tid: tgt.id, moved: aimMoved});
-    attack(u2, tgt, aimMoved).then(function(){ busy = false; if (G.winner != null) return; if (u2.hp > 0) finish(u2); else { sel = null; phase = "idle"; refreshAll(); checkEnd(); save(); } });
+    busy = true; clearMarks(); hud(); commitMove(); logAct({a: "atk", id: u2.id, tid: tgt.id, moved: aimMoved});
+    attack(u2, tgt, aimMoved).then(function(){ busy = false; if (G.winner != null) return; if (u2.hp > 0) finish(u2); else { sel = null; phase = "idle"; refreshAll(); save(); } });
   }
 });
 $("hit").addEventListener("contextmenu", function(ev){ ev.preventDefault(); cancel(); });
-document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") cancel(); });
+document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") { if (!$("codex").hidden) { $("codex").hidden = true; return; } cancel(); } });
 function cancel(){
   if (!G || busy || !human(G.turn)) return;
   sfx("back", .5);
-  if (phase === "aim") { openMenu(sel); return; }
+  if (phase === "aim" || phase === "groove") { openMenu(sel); return; }
   if (phase === "menu") { closeMenu(); pendingMove = null; var u = sel; u.x = origin.x; u.y = origin.y; place(u); select(u); return; }
   deselect();
 }
-var curM = null, fcEl = null;
+var fcEl = null;
 function hideFc(){ if (fcEl) { fcEl.remove(); fcEl = null; } }
 $("hit").addEventListener("mousemove", function(ev){
   if (!G) return;
   var c = cell(ev); if (!c) return;
-  if (!curM) { curM = document.createElement("div"); curM.className = "mark cur"; curM.style.zIndex = 1; $("board").insertBefore(curM, $("units")); }
-  curM.style.left = c[0] * S + "px"; curM.style.top = c[1] * S + "px";
-  showTerrain(c[0], c[1]);
-  var o = objAt(c[0], c[1]), s = stAt(c[0], c[1]);
-  if (phase !== "aim" && phase !== "recruit") { if (o && !o.st) showUnit(o); else if (s) showStruct(s); }
-  if (phase === "move" && sel && R) { [].slice.call($("marks").querySelectorAll(".path")).forEach(function(p){ p.remove(); }); var n = R[key(c[0], c[1])]; if (n) pathTo(n).slice(1).forEach(function(p){ mark(p[0], p[1], "path"); }); }
+  if (phase !== "menu" && phase !== "recruit") cursorTo(c[0], c[1]);
+  if (lastTile !== key(c[0], c[1])) { lastTile = key(c[0], c[1]); showTile(c[0], c[1]); }
+  var o = objAt(c[0], c[1]);
+  if (phase === "idle" || phase === "move") { if (o && !o.st) showUnit(o); else if (o && o.st) showStruct(o); else if (phase === "move" && sel) showUnit(sel); }
+  if (phase === "move" && sel && R) { var n = R[key(c[0], c[1])]; drawArrow(n ? pathTo(n) : null); }
+  if (phase === "groove" && sel) { [].slice.call($("marks").querySelectorAll(".zone")).forEach(function(m){ m.remove(); }); if (dist(c[0], c[1], sel.x, sel.y) <= 5) cross(c[0], c[1]).forEach(function(p){ mark(p[0], p[1], "zone"); }); }
   hideFc();
   if (phase === "aim" && sel && o && targetsFrom(sel, sel.x, sel.y).indexOf(o) >= 0) {
-    var f = forecast(sel, o, aimMoved); fcEl = document.createElement("div"); fcEl.className = "fc";
-    fcEl.innerHTML = (f.crit ? '<span class="ctag">Critique</span> ' : '') + 'Dégâts <b>' + Math.ceil(f.lo / 10) + (f.hi !== f.lo ? "–" + Math.ceil(f.hi / 10) : "") + '</b> PV' + (f.hi >= o.hp ? ' · <b style="color:#ff8a8a">' + (o.st ? "Détruit" : "K.O.") + ' possible</b>' : '') + (f.back != null ? '<br>Riposte jusqu’à <b>' + Math.ceil(f.back / 10) + '</b> PV' : '<br>Pas de riposte');
-    fcEl.style.left = (o.x * S + S / 2) + "px"; fcEl.style.top = (o.y * S - 30) + "px"; $("board").appendChild(fcEl);
+    var f = forecast(sel, o, aimMoved); fcEl = document.createElement("div"); fcEl.className = "fc wood";
+    fcEl.innerHTML = '<div>Dégâts</div><div class="n">' + f.lo + (f.hi !== f.lo ? "–" + f.hi : "") + ' %</div>' + (f.crit ? '<span class="k">CRITIQUE</span>' : '') + (f.lo >= o.hp ? '<div><b>K.O. assuré</b></div>' : f.hi >= o.hp ? '<div><b>K.O. possible</b></div>' : '') + '<div class="c">' + (f.back != null ? "Riposte ≈ " + f.back + " %" : "Pas de riposte") + '</div>';
+    fcEl.style.left = (o.x * S + S / 2) + "px"; fcEl.style.top = (o.y * S - 6) + "px"; $("board").appendChild(fcEl);
   }
 });
-$("endturn").onclick = function(){ if (G && human(G.turn)) endTurn(); };
+$("hit").addEventListener("mouseleave", function(){ if (phase !== "menu") $("cursor").hidden = true; });
+$("endturn").onclick = function(){ if (G && human(G.turn) && !busy) { sfx("confirm", .5); endTurn(); } };
 $("mute").onclick = function(){ audioOn(); setMute(!muted); if (!muted) sfx("click", .6); };
-$("newgame").onclick = function(){ openLauncher(true); };
+$("bmenu").onclick = function(){ sfx("click", .5); openLauncher(true); };
+$("bcodex").onclick = function(){ sfx("click", .5); openCodex(); };
+$("codexclose").onclick = function(){ $("codex").hidden = true; };
 setMute(muted);
 
-/* ---------- info cards ---------- */
-function stars(n){ return '<span class="stars">' + "★".repeat(n) + '<span style="opacity:.25">' + "★".repeat(Math.max(0, 4 - n)) + '</span></span>'; }
-function showTerrain(x, y){
-  var T0 = ter(x, y), cost = function(c){ return c >= 99 ? "—" : c; }, p = propAt(x, y), s = stAt(x, y), extra = "";
-  if (p) extra = '<div class="st"><span>Propriétaire <b style="color:' + TC[p.owner] + '">' + (p.owner === 2 ? "personne" : sideName(p.owner)) + '</b></span>' + (TER[p.c].inc ? '<span>Rapporte <b>' + fmt(TER[p.c].inc) + ' PO</b>/tour</span>' : '') + (TER[p.c].heal ? '<span>Soigne <b>2 PV</b></span>' : '') + (TER[p.c].make ? '<span><b>Recrute</b> des unités</span>' : '') + (p.by ? '<span>Capture en cours <b>' + (20 - p.pts) + '/20</b></span>' : '') + '</div>';
-  if (s && s.hp > 0) extra = '<div class="st"><span>' + (s.k === "nexus" ? "Recrute des unités autour, rapporte 1 000 PO/tour" : "Tire 2 PV à 2 cases au début du tour de son camp, et voit dans les buissons à 2 cases") + '</span></div>';
-  if (M(x, y) === "p") extra = '<div class="st"><span>Un mouton y revient trois jours après sa mort (+1 000 PO pour qui le tue)</span></div>';
-  if (M(x, y) === "h") extra = '<div class="st"><span>Une unité cachée ici est invisible pour l’adversaire, sauf s’il a une unité juste à côté</span></div>';
-  if (M(x, y) === "B") extra = '<div class="st"><span>Le Baron y revient cinq jours après sa mort</span></div>';
-  $("tcard").innerHTML = '<h3>Terrain</h3><div class="row"><b>' + T0.n + '</b>' + (s && s.hp > 0 ? "" : stars(T0.def)) + '</div>' + extra
-    + (s && s.hp > 0 ? '' : '<div class="muted">Déplacement : à pied ' + cost(T0.cost.foot) + ' · gobelin à torche ' + cost(T0.cost.agile) + ' · tonneau ' + cost(T0.cost.roll) + '</div>');
-}
-function unitPic(u){ if (u.k === "baron") return "background-image:url(" + ART.baronIcon + ");background-size:cover;background-position:center;image-rendering:auto"; var a = AN[u.k], sc = 64 / (a.fw * .55), w = a.fw * sc; return "background-image:url(" + sheet(u) + ");background-size:" + (a.cols * w) + "px " + (a.rows * w) + "px;background-position:" + (-(w - 64) / 2) + "px " + (-(w * a.foot - 60)) + "px"; }
-function showUnit(u){
-  var K = KIND[u.k], p = propAt(u.x, u.y);
-  $("ucard").className = "card ucard " + (u.k === "baron" ? "tb" : "t" + u.t);
-  $("ucard").innerHTML = '<h3>' + K.n + (u.t < 2 ? ' · ' + sideName(u.t) : '') + (u.rank ? ' <span class="rk">' + "★".repeat(u.rank) + '</span>' : '') + '</h3><div class="row"><div class="pic" style="' + unitPic(u) + '"></div><div><b style="font-size:17px">' + hp10(u) + '/10 PV</b>'
-    + (u.t < 2 ? ' <span class="muted">· ' + fmt(K.cost) + ' PO</span>' : '')
-    + (u.t < 2 ? '<div class="st"><span>Déplacement <b>' + K.mv + '</b></span><span>Portée <b>' + (K.rng ? (K.rng[0] === K.rng[1] ? K.rng[0] : K.rng[0] + "–" + K.rng[1]) : "—") + '</b></span>' + (K.cap ? '<span>Capture <b>' + (K.cap > 1 ? "×1,5" : "oui") + '</b></span>' : '') + (u.rank ? '<span>Rang <b>' + u.rank + '</b> (+' + u.rank * 10 + ' % dégâts)</span>' : '') + '</div>' : '')
-    + '<div class="muted">' + K.desc + (K.crit ? ' <b class="crit-t">Critique</b> ' + K.crit + '.' : '') + '</div>' + (K.good ? '<span class="tag good">Fort : ' + K.good + '</span><span class="tag bad">Faible : ' + K.bad + '</span>' : '')
-    + (p && p.by === u.id ? '<div class="muted">Capture : ' + (20 - p.pts) + '/20</div>' : '') + '</div></div>';
-}
-function showStruct(s){
-  $("ucard").className = "card ucard t" + s.t;
-  $("ucard").innerHTML = '<h3>' + (s.k === "nexus" ? "Nexus" : "Tourelle") + ' · ' + sideName(s.t) + '</h3><div><b style="font-size:17px">' + (s.hp > 0 ? hp10(s) + "/" + s.max / 10 + " PV" : "Détruit") + '</b>'
-    + '<div class="muted">' + (s.k === "nexus" ? (shielded(s) ? "Invulnérable tant qu’une tourelle " + (s.t ? "rouge" : "bleue") + " tient debout." : "Plus aucune tourelle : il peut être attaqué !") + " Clique ton Nexus pour recruter." : "Tire sur l’ennemi le plus faible à 2 cases au début du tour de son camp (−2 PV). Ne riposte pas.") + '</div></div>';
+/* ---------- rules ---------- */
+function openCodex(){
+  $("codexbody").innerHTML =
+    '<p><b>Victoire.</b> Détruis la place forte adverse ou abats son commandant. Perds les tiens et c’est fini.</p>'
+    + '<p><b>Or.</b> Chaque jour : 100 pour ta place forte, 100 par village et par caserne, 200 par mine d’or.</p>'
+    + '<p><b>Recruter.</b> Clique une caserne à toi, libre : une unité par caserne et par jour. Elle apparaît dessus et joue au tour suivant.</p>'
+    + '<p><b>Capturer.</b> Milicien, épéiste et commandant. Reste sur le bâtiment : chaque tour retire tes PV en points, à 0 sur 20 il est à toi. Si tu pars ou meurs, ça repart de 20.</p>'
+    + '<p><b>Combat.</b> Les dégâts dépendent du duel, des PV de l’attaquant (un blessé tape moins fort) et de la case du défenseur : −10 % par bouclier. Le défenseur riposte s’il survit et peut atteindre l’attaquant (pas l’artificier).</p>'
+    + '<p><b>Critiques ×1,5.</b> Chaque troupe a sa condition, indiquée dans sa fiche. La prévision affiche CRITIQUE quand elle est remplie.</p>'
+    + '<p><b>Commandant.</b> Puissant, il regagne 5 % par jour. Sa jauge de pouvoir monte chaque jour et quand il se bat. Pleine : choisis le pouvoir dans son menu.</p>'
+    + '<p><b>Soins.</b> Sur tes villages et casernes, +20 % au début de ton tour.</p>'
+    + '<p><b>Buissons.</b> Une unité cachée dedans est invisible pour l’adversaire, sauf s’il a une unité collée à elle. Lui foncer dessus sans la voir : embuscade, ton unité s’arrête et son tour est fini.</p>'
+    + '<p><b>Vétérans.</b> Chaque ennemi abattu donne une étoile (jusqu’à 3) : +10 % de dégâts chacune.</p>'
+    + '<table class="utable"><tr><th>Unité</th><th>Or</th><th>Mvt</th><th>Portée</th><th>Critique</th></tr>' + ORDER.map(function(k){ var K = KIND[k]; return '<tr><td>' + K.n + '</td><td>' + K.cost + '</td><td>' + K.mv + '</td><td>' + (K.rng ? K.rng.join("–").replace(/^(\d)–\1$/, "$1") : "—") + '</td><td>' + (K.crit || "explose") + '</td></tr>'; }).join("") + '</table>';
+  $("codex").hidden = false;
 }
 
 /* ---------- fit the board to the screen ---------- */
-function fit(){ if (!G) return; $("board").style.width = W * S + "px"; $("board").style.height = H * S + "px"; var w = $("stage").clientWidth - 8, k = Math.min(1, w / ((W + 2) * S)); $("scaler").style.transform = "scale(" + k + ")"; $("stage").style.height = ((H + 2) * S * k + 14) + "px"; }
+function fit(){
+  if (!G) return;
+  $("board").style.width = W * S + "px"; $("board").style.height = H * S + "px";
+  var st = $("stage"), k = Math.min(st.clientWidth / ((W + 1.6) * S), st.clientHeight / ((H + 1.8) * S), 1.6);
+  $("scaler").style.transform = "translate(-50%,-50%) scale(" + k + ")";
+}
 window.addEventListener("resize", fit);
 
 /* ---------- starting a game ---------- */
 function enter(g, fresh){
   if (g.mode !== "online" && NET.unsub) { NET.unsub(); NET.unsub = null; try { history.replaceState(null, "", location.pathname); } catch (e) {} }
-  useState(g); cv = null; deselect(); busy = false;
+  useState(g); cv = null; deselect(); busy = false; lastTile = null;
   document.querySelectorAll(".endov").forEach(function(o){ o.remove(); });
-  $("sub").textContent = G.mode === "ai" ? "Contre l’IA · " + (G.ai === "easy" ? "facile" : "normale") + " · " + MAPS[G.map].n : G.mode === "online" ? "En ligne · partie " + NET.code + " · " + MAPS[G.map].n : "Deux joueurs sur le même écran · " + MAPS[G.map].n;
-  drawTiles(); drawUnits(); fit(); refreshAll();
+  drawTiles(); drawUnits(); fit(); refreshAll(); showHint(); $("tinfo").innerHTML = '<div><div class="ttl">' + MAPS[G.map].n + '</div><div class="sub">Survole une case pour la décrire.</div></div>';
+  if (G.mode !== "online") $("netbar").hidden = true;
   if (G.winner != null) { showEnd(); return; }
   if (fresh) startTurn();
   else if (G.mode === "ai" && G.turn === 1) aiPlay();
   else if (G.mode === "online" && !human(G.turn)) netWaiting();
-  if (G.mode !== "online") $("netbar").hidden = true;
 }
 function miniMap(id){
   var m = MAPS[id], rows = buildMap(id), c = document.createElement("canvas"), px = 6; c.width = m.W * px; c.height = m.H * px; var x2 = c.getContext("2d");
-  var col = {".": "#7cb342", "p": "#7cb342", "B": "#8e44ad", "s": "#e8c872", "f": "#2e7d32", "m": "#8d8f99", "h": "#4f9a3a", "w": "#47aba9", "b": "#a0703c", "V": "#cfc6b0", "G": "#f4c542", "C": "#cfc6b0", "T": "#3b82f6", "t": "#ef4444", "N": "#1d4fb0", "n": "#a3201f"};
+  var col = {".": "#7cb342", "s": "#e8c872", "f": "#2e7d32", "m": "#8d8f99", "h": "#4f9a3a", "w": "#47aba9", "b": "#a0703c", "V": "#cfc6b0", "G": "#f4c542", "X": "#cfc6b0", "R": "#4a90e2", "r": "#e2504a", "K": "#1d4fb0", "k": "#a3201f"};
   rows.forEach(function(r, y){ r.split("").forEach(function(ch, x){ x2.fillStyle = col[ch] || "#7cb342"; x2.fillRect(x * px, y * px, px, px); }); });
   return c;
 }
-var LS = {mode: "ai", ai: "normal", map: "faille"};
-try { Object.assign(LS, JSON.parse(localStorage.getItem("esc.launch") || "{}")); } catch (e) {}
+var LS = {mode: "ai", ai: "normal", map: "gue", c0: "cmdE", c1: "cmdG"};
+try { Object.assign(LS, JSON.parse(localStorage.getItem("esc.launch3") || "{}")); } catch (e) {}
+function cmdCards(box, which, t){
+  box.innerHTML = "";
+  CMDS.forEach(function(k){
+    var K = KIND[k], b = document.createElement("button"); b.type = "button"; b.className = "card" + (LS[which] === k ? " on" : "");
+    b.innerHTML = '<span class="ico"' + (t ? ' style="background-image:url(esc/ui/box_r.png)"' : '') + '><i style="' + portrait(k, t, 52) + '"></i></span><span><b>' + K.n + '</b><small>' + GROOVE[K.groove].n + ' — ' + GROOVE[K.groove].d + '</small></span>';
+    b.onclick = function(){ LS[which] = k; sfx("click", .5); openLauncher(launchClosable); };
+    box.appendChild(b);
+  });
+}
+var launchClosable = false;
 function openLauncher(closable){
-  var L = $("launch"); L.hidden = false; $("lhero").style.backgroundImage = "linear-gradient(180deg,rgba(15,20,30,.15),rgba(15,20,30,.95)),url(" + ART.rift + ")"; $("lclose").hidden = !(closable && G);
+  launchClosable = !!closable;
+  $("launch").hidden = false; $("lclose").hidden = !(closable && G);
   var sv = savedGame(); $("lresume").hidden = !sv;
-  if (sv) $("lresume").innerHTML = 'Reprendre<small>' + (sv.mode === "ai" ? "contre l’IA" : "à deux") + " · " + MAPS[sv.map].n + " · jour " + sv.day + '</small>';
+  if (sv) $("lresume").textContent = "Reprendre (" + MAPS[sv.map].n + ", jour " + sv.day + ")";
+  [].slice.call($("lmode").children).forEach(function(b){ b.classList.toggle("on", b.dataset.v === LS.mode); b.onclick = function(){ LS.mode = b.dataset.v; sfx("click", .5); openLauncher(closable); }; });
+  [].slice.call($("ldiff").children).forEach(function(b){ b.classList.toggle("on", b.dataset.v === LS.ai); b.onclick = function(){ LS.ai = b.dataset.v; sfx("click", .5); openLauncher(closable); }; });
+  $("lai").hidden = LS.mode !== "ai"; $("lonline").hidden = LS.mode !== "online"; $("lgo").hidden = LS.mode === "online";
+  $("lcmd0h").textContent = LS.mode === "local" ? "Commandant bleu" : "Ton commandant";
+  $("lcmd1w").hidden = LS.mode !== "local";
+  cmdCards($("lcmd0"), "c0", 0); cmdCards($("lcmd1"), "c1", 1);
   var maps = $("lmaps"); maps.innerHTML = "";
   MAP_ORDER.forEach(function(id){
-    var b = document.createElement("button"); b.type = "button"; b.className = "mapc" + (LS.map === id ? " on" : ""); b.dataset.v = id;
+    var b = document.createElement("button"); b.type = "button"; b.className = "card" + (LS.map === id ? " on" : "");
     b.appendChild(miniMap(id)); var d = document.createElement("span"); d.innerHTML = "<b>" + MAPS[id].n + "</b><small>" + MAPS[id].d + "</small>"; b.appendChild(d);
     b.onclick = function(){ LS.map = id; sfx("click", .5); openLauncher(closable); };
     maps.appendChild(b);
   });
-  [].slice.call($("lmode").children).forEach(function(b){ b.classList.toggle("on", b.dataset.v === LS.mode); b.onclick = function(){ LS.mode = b.dataset.v; sfx("click", .5); openLauncher(closable); }; });
-  [].slice.call($("ldiff").children).forEach(function(b){ b.classList.toggle("on", b.dataset.v === LS.ai); b.onclick = function(){ LS.ai = b.dataset.v; sfx("click", .5); openLauncher(closable); }; });
-  $("lai").hidden = LS.mode !== "ai"; $("lonline").hidden = LS.mode !== "online"; $("lgo").hidden = LS.mode === "online";
-  $("lmapsec").hidden = false;
   if (LS.mode === "online") netLauncher();
+}
+function pickCmds(){
+  var c0 = LS.c0, c1 = LS.c1;
+  if (LS.mode !== "local") { var others = CMDS.filter(function(k){ return k !== c0; }); c1 = others[Math.floor(Math.random() * others.length)]; }
+  return [c0, c1];
 }
 $("lclose").onclick = function(){ $("launch").hidden = true; };
 $("lgo").onclick = function(){
-  try { localStorage.setItem("esc.launch", JSON.stringify(LS)); } catch (e) {}
+  try { localStorage.setItem("esc.launch3", JSON.stringify(LS)); } catch (e) {}
   $("launch").hidden = true; sfx("confirm", .6);
-  enter(newGame(LS.map, LS.mode, LS.mode === "ai" ? LS.ai : null), true);
+  enter(newGame(LS.map, LS.mode, LS.mode === "ai" ? LS.ai : null, pickCmds()), true);
 };
 $("lresume").onclick = function(){ var sv = savedGame(); if (!sv) return; $("launch").hidden = true; sfx("confirm", .6); enter(sv, false); };
 
@@ -1204,8 +1264,8 @@ $("lresume").onclick = function(){ var sv = savedGame(); if (!sv) return; $("lau
    and the state after it. The other player replays the turn from base with the same rolls, so they see every move
    and every hit, then takes the stored state as the truth and starts their own turn.
    You need to be signed in on the site (the access code) — the sign-in is shared with this page. */
-var FBM = null, RNG_LOG = null, RNG_PLAY = null, pendingMove = null;
-NET.rev = 0; NET.base = null; NET.acts = []; NET.unsub = null;
+var FBM = null;
+NET.rev = 0; NET.base = null; NET.acts = []; NET.unsub = null; NET.url = null;
 var CFG = {"apiKey": "AIzaSyD5N1uqr-hxwvrdd73bLi-IxUJHfMDquBQ", "authDomain": "lol-esports-2945b.firebaseapp.com", "projectId": "lol-esports-2945b", "storageBucket": "lol-esports-2945b.firebasestorage.app", "messagingSenderId": "73792628011", "appId": "1:73792628011:web:5b4e16b1366b11d8b0516e"};
 function fb(){
   if (FBM) return FBM;
@@ -1232,9 +1292,9 @@ function netFail(e){
 function netLauncher(){
   var mine = myGames();
   $("lonline").innerHTML = '<h4>En ligne</h4>'
-    + '<div class="seg"><button type="button" id="lcreate">Créer une partie<small>sur la carte choisie · tu joues Bleu</small></button></div>'
-    + '<div class="field"><input id="lcode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="btn" type="button" id="ljoin">Rejoindre</button></div>'
-    + (mine.length ? '<div class="field">' + mine.map(function(g){ return '<button class="btn" type="button" data-code="' + g.code + '">' + g.code + '<small>' + TEAM[g.t] + ' · ' + (MAPS[g.map] ? MAPS[g.map].n : "") + '</small></button>'; }).join("") + '</div>' : '')
+    + '<div class="field"><button class="pbtn" type="button" id="lcreate">Créer une partie (tu joues Bleu)</button></div>'
+    + '<div class="field"><input id="lcode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="pbtn" type="button" id="ljoin">Rejoindre</button></div>'
+    + (mine.length ? '<div class="field">' + mine.map(function(g){ return '<button class="pbtn" type="button" data-code="' + g.code + '">' + g.code + ' · ' + TEAM[g.t] + '</button>'; }).join("") + '</div>' : '')
     + '<div class="netmsg" id="lnetmsg">Chacun joue son tour quand il veut : tu peux fermer la page et revenir plus tard.</div>';
   $("lcreate").onclick = netCreate;
   $("ljoin").onclick = function(){ var c = ($("lcode").value || "").trim().toUpperCase(); if (c.length === 5) netJoin(c); else netMsg("Le code fait 5 caractères."); };
@@ -1244,7 +1304,7 @@ function netLauncher(){
 function netCreate(){
   netMsg("Création…");
   fb().then(function(F){
-    var code = newCode(), g = newGame(LS.map, "online"), st = JSON.stringify(g);
+    var code = newCode(), g = newGame(LS.map, "online", null, pickCmds()), st = JSON.stringify(g);
     return F.S.setDoc(gdoc(F, code), {v: 1, map: LS.map, state: st, base: null, log: null, rev: 1, by: -1, turn: 0, joined: false, winner: null, t: Date.now()}).then(function(){
       remember(code, 0, LS.map); NET.me = 0; NET.code = code; NET.rev = 1; NET.base = st;
       $("launch").hidden = true; sfx("confirm", .6);
@@ -1266,7 +1326,7 @@ function netJoin(code){
         return {data: data, t: null};
       });
     }).then(function(r){
-      if (r.t == null) { netMsg('Cette partie a déjà deux joueurs. Si c’est la tienne sur un autre appareil : <button class="btn" type="button" id="lasb">Je suis Bleu</button> <button class="btn" type="button" id="lasr">Je suis Rouge</button>'); $("lasb").onclick = function(){ remember(code, 0, r.data.map); netJoin(code); }; $("lasr").onclick = function(){ remember(code, 1, r.data.map); netJoin(code); }; return; }
+      if (r.t == null) { netMsg('Cette partie a déjà deux joueurs. Si c’est la tienne sur un autre appareil : <button class="pbtn" type="button" id="lasb">Je suis Bleu</button> <button class="pbtn" type="button" id="lasr">Je suis Rouge</button>'); $("lasb").onclick = function(){ remember(code, 0, r.data.map); netJoin(code); }; $("lasr").onclick = function(){ remember(code, 1, r.data.map); netJoin(code); }; return; }
       remember(code, r.t, r.data.map); NET.me = r.t; NET.code = code; NET.rev = r.data.rev;
       $("launch").hidden = true; sfx("confirm", .6);
       var st = JSON.parse(r.data.state);
@@ -1279,7 +1339,7 @@ function netJoin(code){
 }
 function netShare(){
   var url = location.origin + location.pathname + "?partie=" + NET.code;
-  toast("Partie " + NET.code + " · envoie ce code à ton pote", NET.me);
+  toast("Partie " + NET.code + " · envoie ce code à ton pote");
   try { history.replaceState(null, "", "?partie=" + NET.code); } catch (e) {}
   NET.url = url;
 }
@@ -1304,20 +1364,18 @@ function netBar(txt, busyDots){
   var waiting = !human(G.turn) && G.winner == null;
   if (!txt && waiting) txt = "Au tour de l’adversaire · partie <b>" + NET.code + "</b> · tu peux fermer la page, ton tour t’attendra";
   if (!txt) { b.hidden = true; return; }
-  b.hidden = false; b.innerHTML = (busyDots || waiting ? '<span class="dots"><i></i><i></i><i></i></span>' : '') + '<span>' + txt + '</span>' + (waiting && NET.url ? ' <button class="btn snd" type="button" id="ncopy">Copier le lien</button>' : '');
-  var c = $("ncopy"); if (c) c.onclick = function(){ try { navigator.clipboard.writeText(NET.url).then(function(){ toast("Lien copié", NET.me); }); } catch (e) {} };
+  b.hidden = false; b.innerHTML = (busyDots || waiting ? '<span class="dots"><i></i><i></i><i></i></span>' : '') + '<span>' + txt + '</span>' + (waiting && NET.url ? ' <button class="pbtn" type="button" id="ncopy">Copier le lien</button>' : '');
+  var c = $("ncopy"); if (c) c.onclick = function(){ try { navigator.clipboard.writeText(NET.url).then(function(){ toast("Lien copié"); }); } catch (e) {} };
 }
 netWaiting = function(){ netBar(); };
 netPush = function(){
-  if (!G || G.mode !== "online") return;
+  if (!G || G.mode !== "online" || !NET.code) return;
   var st = JSON.stringify(G), rev = NET.rev + 1, base = NET.base, log = {acts: NET.acts, luck: RNG_LOG || []};
   NET.rev = rev; RNG_LOG = null; NET.acts = [];
   fb().then(function(F){ return F.S.setDoc(gdoc(F, NET.code), {v: 1, map: G.map, state: st, base: base, log: log, rev: rev, by: NET.me, turn: G.turn, joined: true, winner: G.winner, t: Date.now()}, {merge: true}); })
     .then(function(){ netBar(); }).catch(function(e){ netBar("Envoi impossible : " + (e.code || e.message) + ". Recharge la page pour réessayer."); });
   netBar();
 };
-function logAct(o){ if (G && G.mode === "online") NET.acts.push(o); }
-function commitMove(){ if (pendingMove) { logAct({a: "mv", id: pendingMove.id, path: pendingMove.path}); pendingMove = null; } }
 function byId(id){ for (var i = 0; i < G.units.length; i++) if (G.units[i].id === id) return G.units[i]; for (var j = 0; j < G.sts.length; j++) if (G.sts[j].id === id) return G.sts[j]; return null; }
 /* the other player's turn, step by step, from where it started, with the same dice */
 function replay(data){
@@ -1334,12 +1392,11 @@ function replay(data){
     if (a.a === "atk" && u) { var d = byId(a.tid); if (d) return attack(u, d, a.moved).then(function(){ u.done = true; return wait(150); }); }
     if (a.a === "cap" && u) { capture(u); u.done = true; return wait(600); }
     if (a.a === "boom" && u) return explode(u);
-    if (a.a === "rec") { recruit(a.k, a.t, [a.x, a.y]); return wait(350); }
+    if (a.a === "rec") { recruit(a.k, a.t, a.x, a.y); return wait(350); }
+    if (a.a === "groove" && u) return useGroove(u, a.x, a.y);
     if (u) u.done = true;
   }); });
   return p.catch(function(e){ console.error(e); }).then(function(){
-    var mine = G.units.filter(alive).map(function(u){ return u.id + ":" + u.x + "," + u.y + ":" + u.hp; }).sort().join(" "), theirs = fin.units.filter(alive).map(function(u){ return u.id + ":" + u.x + "," + u.y + ":" + u.hp; }).sort().join(" ");
-    if (mine !== theirs) console.warn("escarmouche: replay differs from the stored state", mine, "|", theirs);
     RNG_PLAY = null; useState(fin); cv = null; drawTiles(); drawUnits(); refreshAll(); busy = false;
   });
 }
@@ -1348,9 +1405,9 @@ function replay(data){
 
 openLauncher(false);
 window.__esc = {
-  G: function(){ return G; }, sfx: function(n){ sfx(n); }, audio: function(){ return {ctx: actx ? actx.state : null, loaded: Object.keys(SFX).length, muted: muted}; },
-  start: function(map, mode, ai){ $("launch").hidden = true; enter(newGame(map, mode, ai), true); }, load: function(g, fresh){ enter(g, fresh); },
-  net: function(){ return NET; }, at: at, reach: reach, endTurn: endTurn, drawUnits: drawUnits, refreshAll: refreshAll, seenBy: seenBy, critOf: critOf, dmgOf: dmgOf, aiPlay: aiPlay,
+  G: function(){ return G; }, net: function(){ return NET; }, sfx: function(n){ sfx(n); }, audio: function(){ return {ctx: actx ? actx.state : null, loaded: Object.keys(SFX).length}; },
+  start: function(map, mode, ai, cmds){ $("launch").hidden = true; enter(newGame(map, mode, ai, cmds || ["cmdE", "cmdG"]), true); }, load: function(g, fresh){ enter(g, fresh); },
+  at: at, reach: reach, endTurn: endTurn, drawUnits: drawUnits, refreshAll: refreshAll, seenBy: seenBy, critOf: critOf, dmgOf: dmgOf, aiPlay: aiPlay, useGroove: useGroove,
   state: function(){ return {turn: G.turn, day: G.day, phase: phase, winner: G.winner, busy: busy}; }
 };
 })();
