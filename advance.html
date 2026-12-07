@@ -183,6 +183,25 @@ details.rules li{margin:3px 0}
 .netmsg b{color:var(--fg)}
 .codebig{font:700 34px/1 var(--f-display);letter-spacing:.2em;color:#f0e6d2}
 @media (max-width:600px){.maps{grid-template-columns:1fr}.mapc{flex-direction:row;align-items:center}.mapc canvas{width:110px;flex:none}}
+/* the Baron: official model on the board, official splash for the big moments */
+.unit.tb .boss{position:absolute;left:50%;bottom:6px;width:112px;margin-left:-56px;transform-origin:50% 100%;animation:breathe 2.6s ease-in-out infinite;filter:drop-shadow(0 6px 5px rgba(0,0,0,.5));pointer-events:none}
+.unit.tb:not(.noimg) .spr{display:none}
+.unit.tb.noimg .boss{display:none}
+.unit.tb.roar .boss{animation:roar .6s ease-out}
+.unit.tb.hurt .boss{filter:brightness(2.2) saturate(.4)}
+@keyframes breathe{50%{transform:scale(1.03,1.05)}}
+@keyframes roar{40%{transform:scale(1.18) translateY(-6px);filter:brightness(1.4) drop-shadow(0 0 12px #c084fc)}}
+.side .chip img{width:18px;height:18px;border-radius:5px;vertical-align:-4px;margin-right:5px}
+.splash{position:fixed;left:0;right:0;top:30%;z-index:910;pointer-events:none;display:flex;justify-content:center}
+.splash .sp-in{width:min(980px,96vw);height:170px;border-radius:16px;background-size:cover;background-position:center 35%;border:2px solid var(--tc);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px color-mix(in srgb,var(--tc) 40%,transparent);display:flex;flex-direction:column;justify-content:center;padding:0 34px;animation:splash 2.9s var(--ease) forwards}
+.splash b{font:700 40px/1.05 var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.splash small{font:600 17px var(--f-body);color:#f0e6d2;margin-top:6px}
+.splash.t2 .sp-in{border-color:#a855f7}
+@keyframes splash{0%{opacity:0;transform:translateY(20px) scale(.96)}12%{opacity:1;transform:none}85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
+.lhero{margin:-22px -24px 6px;padding:26px 24px 14px;border-radius:18px 18px 0 0;background-size:cover;background-position:center 30%;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end}
+.lhero .lsub{color:#d6dbe6;margin-bottom:0}
+.endov{background-size:cover;background-position:center}
+@media (max-width:600px){.splash b{font-size:28px}.splash .sp-in{height:140px;padding:0 20px}}
 @media (max-width:760px){.info{grid-template-columns:1fr}h1{font-size:28px}.side .own,.side .inc{display:none}.side{gap:8px;padding:8px 10px}.side .nm{min-width:0;font-size:17px}.side .g{font-size:19px;white-space:nowrap}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
 </style></head><body>
@@ -222,7 +241,7 @@ details.rules li{margin:3px 0}
 <div class="toast" id="toast" hidden></div>
 <div class="launch" id="launch" hidden><div class="lbox">
   <button class="lx" id="lclose" type="button" aria-label="Fermer" hidden>×</button>
-  <h2>Escarmouche</h2><p class="lsub">Capture, recrute, et fais tomber le Nexus adverse.</p>
+  <div class="lhero" id="lhero"><h2>Escarmouche</h2><p class="lsub">Capture, recrute, et fais tomber le Nexus adverse.</p></div>
   <div class="lsec"><h4>Mode</h4><div class="seg" id="lmode"><button type="button" data-v="ai">Contre l’IA<small>tu joues Bleu</small></button><button type="button" data-v="local">Deux joueurs<small>sur le même écran</small></button><button type="button" data-v="online">En ligne<small>contre un pote</small></button></div></div>
   <div class="lsec" id="lai"><h4>Difficulté</h4><div class="seg" id="ldiff"><button type="button" data-v="easy">Facile<small>joue au hasard, ne se méfie de rien</small></button><button type="button" data-v="normal">Normal<small>calcule les risques</small></button></div></div>
   <div class="lsec" id="lonline" hidden></div>
@@ -291,7 +310,7 @@ var KIND = {
   tnt:   {n: "Dynamiteur", cost: 4000, mv: 3, cls: "foot", rng: [2, 3], ind: 1, desc: "Lance sa dynamite à 2 ou 3 cases. Ne peut pas bouger et tirer le même tour, ni riposter.", good: "Bâtiments", bad: "Contact", crit: "à 3 cases, sa portée maximale"},
   barrel:{n: "Tonneau explosif", cost: 1500, mv: 5, cls: "roll", rng: null, blast: 1, desc: "N’attaque pas : il explose sur les 4 cases autour (alliés compris) et disparaît.", good: "Groupes, tourelles", bad: "Falaises"},
   sheep: {n: "Mouton", cost: 0, mv: 0, cls: "foot", rng: null, desc: "Camp de la jungle. Le tuer rapporte 1 000 PO ; il revient trois jours plus tard.", good: "", bad: ""},
-  baron: {n: "Baron", cost: 0, mv: 0, cls: "foot", rng: [1, 1], desc: "Monstre neutre. Riposte fort au contact et frappe ceux qui restent à côté de lui. Le camp qui l’achève gagne +20 % de dégâts pendant 3 tours. Il revient cinq jours plus tard.", good: "", bad: ""}
+  baron: {n: "Baron Nashor", cost: 0, mv: 0, cls: "foot", rng: [1, 1], desc: "Monstre neutre. Riposte fort au contact et frappe ceux qui restent à côté de lui. Le camp qui l’achève gagne +20 % de dégâts pendant 3 tours. Il revient cinq jours plus tard.", good: "", bad: ""}
 };
 var ORDER = ["pawn", "war", "arch", "torch", "tnt", "barrel"];
 /* base damage (%), attacker at full health, defender on bare ground; "st" = turrets and Nexus */
@@ -317,6 +336,15 @@ var AN = {
   baron: {fw: 192, cols: 7, rows: 5, foot: .69, k: 1.55, idle: [0, 7], run: [1, 6], atk: [2, 6]}
 };
 var A = "esc/";
+/* official League art (League of Legends Wiki): Riot's art is allowed in free fan projects, the site already uses it */
+var WIKI = "https://wiki.leagueoflegends.com/en-us/images/";
+var ART = {
+  baron: WIKI + "thumb/Baron_Nashor_TFT_Render.png/300px-Baron_Nashor_TFT_Render.png",
+  baronSplash: WIKI + "thumb/Baron_Nashor_OriginalSkin.jpg/1280px-Baron_Nashor_OriginalSkin.jpg",
+  baronIcon: WIKI + "Baron_NashorSquare.png",
+  rift: WIKI + "thumb/Summoner%27s_Rift_Intro_Art.jpg/1280px-Summoner%27s_Rift_Intro_Art.jpg"
+};
+[ART.baron, ART.baronSplash, ART.baronIcon].forEach(function(u){ var i = new Image(); i.src = u; });
 function sheet(u){ return u.k === "sheep" ? A + "sheep.png" : u.k === "baron" ? A + "baron.png" : A + "u" + u.t + "/" + u.k + ".png"; }
 
 /* ---------- the game state: one plain object, so it can be saved and sent online ---------- */
@@ -487,6 +515,11 @@ function sprStyle(el, u, name){   /* one animation row of a unit's sheet, fitted
 }
 function anim(u, name, once){
   var e = EL[u.id]; if (!e) return Promise.resolve();
+  if (u.k === "baron" && !e.classList.contains("noimg")) {
+    if (!once) return Promise.resolve();
+    e.classList.remove("roar"); void e.offsetWidth; e.classList.add("roar");
+    return wait(600).then(function(){ e.classList.remove("roar"); });
+  }
   var s = e.querySelector(".spr"), r = sprStyle(s, u, name);
   s.style.animation = "none"; void s.offsetWidth;
   if (r.n > 1) s.style.animation = "spr " + r.n * FMS + "ms steps(" + r.n + ") " + (once ? "1 forwards" : "infinite") + (once ? "" : " -" + Math.round(rnd(u.id, 1, 3) * r.n) * FMS + "ms");
@@ -510,7 +543,8 @@ function refreshUnit(u){
 }
 function makeEl(u){
   var e = document.createElement("div"); e.className = "unit " + (u.k === "baron" ? "tb" : "t" + u.t) + (u.t === 1 ? " flip" : "");
-  e.innerHTML = '<div class="ring"></div><div class="lift"><div class="spr"></div></div><div class="rank"></div><div class="cap"></div><div class="hp"></div>';
+  e.innerHTML = '<div class="ring"></div><div class="lift">' + (u.k === "baron" ? '<img class="boss" alt="">' : '') + '<div class="spr"></div></div><div class="rank"></div><div class="cap"></div><div class="hp"></div>';
+  if (u.k === "baron") { var im = e.querySelector(".boss"); im.onerror = function(){ e.classList.add("noimg"); }; im.src = ART.baron; }
   $("units").appendChild(e); EL[u.id] = e; anim(u, "idle"); place(u); refreshUnit(u); return e;
 }
 function drawUnits(){ $("units").innerHTML = ""; EL = {}; G.units.forEach(function(u){ if (alive(u)) makeEl(u); }); }
@@ -524,7 +558,7 @@ function hud(){
     var el = $("side" + t); el.classList.toggle("on", G.turn === t && G.winner == null);
     var nm = sideName(t), sub = nm !== TEAM[t] ? '<span class="who">' + TEAM[t] + '</span>' : '';
     el.innerHTML = '<span class="nm">' + nm + sub + '</span><span class="g"><i></i>' + fmt(G.gold[t]) + '</span><span class="inc">+' + fmt(income(t)) + ' / tour</span>'
-      + (G.buff[t] > 0 ? '<span class="chip">Baron · ' + G.buff[t] + ' tour' + (G.buff[t] > 1 ? "s" : "") + '</span>' : '')
+      + (G.buff[t] > 0 ? '<span class="chip"><img src="' + ART.baronIcon + '" alt="">Baron · ' + G.buff[t] + ' tour' + (G.buff[t] > 1 ? "s" : "") + '</span>' : '')
       + '<span class="own"><b>' + n + '</b> unités · <b>' + tw + '</b> tourelles<br><b>' + own.V + '</b> maisons · <b>' + own.G + '</b> mines · <b>' + own.C + '</b> camps</span>';
   });
   $("day").textContent = "Jour " + G.day;
@@ -601,6 +635,11 @@ function hurt(o){ var e = EL[o.id]; if (!e) return; e.classList.remove("hurt"); 
 function toast(txt, t){
   var b = $("toast"); b.className = "toast t" + (t == null ? 2 : t); b.textContent = txt; b.hidden = false;
   clearTimeout(toast.h); toast.h = setTimeout(function(){ b.hidden = true; }, 2600);
+}
+function splash(title, sub, img, t){   /* a wide band with official splash art, for the big moments */
+  var b = document.createElement("div"); b.className = "splash t" + t;
+  b.innerHTML = '<div class="sp-in" style="background-image:linear-gradient(90deg,rgba(6,8,14,.92) 0%,rgba(6,8,14,.55) 45%,rgba(6,8,14,.1) 100%),url(' + img + ')"><b>' + title + '</b><small>' + sub + '</small></div>';
+  document.body.appendChild(b); setTimeout(function(){ b.remove(); }, 2900);
 }
 function projectile(from, to, kind){   /* an arrow or a stick of dynamite on an arc */
   var s = Array.isArray(from) ? from : center(from), t = center(to), p = document.createElement("div"); p.className = "proj";
@@ -683,7 +722,7 @@ function kill(u, by){
   if (u.k === "sheep") { var cp = G.camps.filter(function(k){ return k.x === u.x && k.y === u.y; })[0]; if (cp) cp.back = G.day + 3; if (by != null && by < 2) { G.gold[by] += 1000; floatText(u, "+1 000 PO", "gold"); sfxLater(250, "coins", .8); } }
   if (u.k === "baron") {
     if (G.baron) G.baron.back = G.day + 5;
-    if (by != null && by < 2) { G.buff[by] = 3; toast(sideName(by) + " " + (sideName(by) === "Toi" ? "as" : "a") + " tué le Baron : +20 % de dégâts pendant 3 tours", by); sfxLater(200, "fanfare", .6, 1.2); }
+    if (by != null && by < 2) { G.buff[by] = 3; splash(sideName(by) === "Toi" ? "Tu as tué le Baron Nashor" : sideName(by) + " a tué le Baron Nashor", "+20 % de dégâts pour toute l’armée pendant 3 tours", ART.baronSplash, by); sfxLater(200, "fanfare", .6, 1.2); }
   }
   fxSprite("dead.png", 7, 2, 7, 0, c[0], c[1] + 4, 64, 90); sfx("fall", .8);
   if (!e) return Promise.resolve();
@@ -820,6 +859,7 @@ function win(t, why){
 }
 function showEnd(){
   var t = G.winner, o = document.createElement("div"); o.className = "endov t" + t;
+  o.style.backgroundImage = "linear-gradient(rgba(5,8,14,.72),rgba(5,8,14,.86)),url(" + ART.rift + ")";
   var title = G.mode === "local" ? TEAM[t] + " gagne" : human(t) ? "Victoire !" : "Défaite";
   o.innerHTML = '<div class="box"><h2>' + title + '</h2><p>' + G.why + '</p><button class="btn gold" type="button">Nouvelle partie</button></div>';
   document.body.appendChild(o); o.querySelector("button").onclick = function(){ o.remove(); openLauncher(); };
@@ -861,7 +901,7 @@ function startTurn(replaying){
   });
   if (t === 0) seq = seq.then(function(){
     G.camps.forEach(function(cp){ if (cp.back && G.day >= cp.back && !at(cp.x, cp.y)) { cp.back = 0; var u = addUnit("sheep", 2, cp.x, cp.y); makeEl(u).classList.add("fresh"); } });
-    var bn = G.baron; if (bn && bn.back && G.day >= bn.back && !at(bn.x, bn.y)) { bn.back = 0; var b = addUnit("baron", 2, bn.x, bn.y); makeEl(b).classList.add("fresh"); toast("Le Baron est de retour au centre de la carte"); sfx("boom1", .6, .6); }
+    var bn = G.baron; if (bn && bn.back && G.day >= bn.back && !at(bn.x, bn.y)) { bn.back = 0; var b = addUnit("baron", 2, bn.x, bn.y); makeEl(b).classList.add("fresh"); splash("Le Baron Nashor est de retour", "Il attend au centre de la carte", ART.baronSplash, 2); sfx("boom1", .6, .6); }
   });
   return seq.then(function(){
     if (replaying) return;
@@ -1092,7 +1132,7 @@ function showTerrain(x, y){
   $("tcard").innerHTML = '<h3>Terrain</h3><div class="row"><b>' + T0.n + '</b>' + (s && s.hp > 0 ? "" : stars(T0.def)) + '</div>' + extra
     + (s && s.hp > 0 ? '' : '<div class="muted">Déplacement : à pied ' + cost(T0.cost.foot) + ' · gobelin à torche ' + cost(T0.cost.agile) + ' · tonneau ' + cost(T0.cost.roll) + '</div>');
 }
-function unitPic(u){ var a = AN[u.k], sc = 64 / (a.fw * .55), w = a.fw * sc; return "background-image:url(" + sheet(u) + ");background-size:" + (a.cols * w) + "px " + (a.rows * w) + "px;background-position:" + (-(w - 64) / 2) + "px " + (-(w * a.foot - 60)) + "px"; }
+function unitPic(u){ if (u.k === "baron") return "background-image:url(" + ART.baronIcon + ");background-size:cover;background-position:center;image-rendering:auto"; var a = AN[u.k], sc = 64 / (a.fw * .55), w = a.fw * sc; return "background-image:url(" + sheet(u) + ");background-size:" + (a.cols * w) + "px " + (a.rows * w) + "px;background-position:" + (-(w - 64) / 2) + "px " + (-(w * a.foot - 60)) + "px"; }
 function showUnit(u){
   var K = KIND[u.k], p = propAt(u.x, u.y);
   $("ucard").className = "card ucard " + (u.k === "baron" ? "tb" : "t" + u.t);
@@ -1134,7 +1174,7 @@ function miniMap(id){
 var LS = {mode: "ai", ai: "normal", map: "faille"};
 try { Object.assign(LS, JSON.parse(localStorage.getItem("esc.launch") || "{}")); } catch (e) {}
 function openLauncher(closable){
-  var L = $("launch"); L.hidden = false; $("lclose").hidden = !(closable && G);
+  var L = $("launch"); L.hidden = false; $("lhero").style.backgroundImage = "linear-gradient(180deg,rgba(15,20,30,.15),rgba(15,20,30,.95)),url(" + ART.rift + ")"; $("lclose").hidden = !(closable && G);
   var sv = savedGame(); $("lresume").hidden = !sv;
   if (sv) $("lresume").innerHTML = 'Reprendre<small>' + (sv.mode === "ai" ? "contre l’IA" : "à deux") + " · " + MAPS[sv.map].n + " · jour " + sv.day + '</small>';
   var maps = $("lmaps"); maps.innerHTML = "";
