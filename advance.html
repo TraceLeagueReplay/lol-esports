@@ -32,10 +32,9 @@ h1{font:700 34px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercas
 .counts b{font-weight:700}.counts .c0 b{color:var(--blue)}.counts .c1 b{color:var(--red)}
 
 /* ---------- board ---------- */
-.stage{position:relative;margin:0 auto;padding:18px 0 34px;display:flex;justify-content:center;overflow:hidden}
+.stage{position:relative;margin:0 auto;padding:4px 0 10px;display:flex;justify-content:center;overflow:hidden}
 .scaler{transform-origin:top center}
-.board{position:relative;width:calc(var(--S) * 14);height:calc(var(--S) * 9);margin-top:40px}
-.board::before{content:"";position:absolute;left:-10px;right:-10px;top:30px;bottom:-60px;border-radius:30px;background:rgba(0,0,0,.45);filter:blur(24px);z-index:-1}
+.board{position:relative;width:calc(var(--S) * 14);height:calc(var(--S) * 9);margin:var(--S)}
 .tiles,.marks,.units,.fx{position:absolute;inset:0}
 .tiles{z-index:0}
 .marks{z-index:1}.units{z-index:2}
@@ -44,8 +43,8 @@ h1{font:700 34px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercas
 .fx{pointer-events:none;z-index:500}
 .hit{position:absolute;inset:0;z-index:600;cursor:pointer}
 
-/* terrain: one pixel-art canvas, shown at 2× without smoothing */
-.terrain{position:absolute;left:0;top:calc(var(--S) * -20 / 32);width:calc(var(--S) * 14);height:calc(var(--S) * 9 + var(--S) * 34 / 32);image-rendering:pixelated;image-rendering:crisp-edges}
+/* terrain: one canvas at twice the board's size (Tiny Swords tiles), the sea around the island included */
+.terrain{position:absolute;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)}
 
 /* highlights */
 .mark{position:absolute;width:var(--S);height:var(--S)}
@@ -61,26 +60,25 @@ h1{font:700 34px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercas
 @keyframes curp{50%{inset:0}}
 @keyframes mvin{from{opacity:0;transform:scale(.8)}}
 
-/* ---------- pieces: pixelated models on a team disc ---------- */
+/* ---------- pieces: the pack's animated troops ---------- */
 .unit{position:absolute;width:var(--S);height:var(--S);will-change:transform}
 .unit .lift{position:absolute;inset:0}
-.unit .bob{position:absolute;inset:0;animation:bob 1.8s steps(2,jump-none) infinite;animation-delay:var(--d,0s)}
-@keyframes bob{50%{transform:translateY(-2px)}}
-.unit .spr{position:absolute;left:50%;bottom:-2px;width:80px;height:104px;margin-left:-40px;image-rendering:pixelated;image-rendering:crisp-edges}
-.unit .cls{display:none}
-.unit .hp{position:absolute;right:2px;bottom:2px;font:700 20px/1 var(--f-display);color:#fff;text-shadow:2px 0 0 #10141c,-2px 0 0 #10141c,0 2px 0 #10141c,0 -2px 0 #10141c,2px 2px 0 #10141c,-2px -2px 0 #10141c,2px -2px 0 #10141c,-2px 2px 0 #10141c}
+.unit .shd{position:absolute;left:16px;right:16px;bottom:3px;height:11px;border-radius:50%;background:rgba(20,40,30,.28)}
+.unit .spr{position:absolute;background-repeat:no-repeat;image-rendering:pixelated;transition:filter .2s}
+.unit.flip .spr{transform:scaleX(-1)}
+@keyframes spr{from{background-position:0 0}to{background-position:var(--ex) 0}}
+.unit .hp{position:absolute;right:1px;bottom:0;min-width:19px;height:19px;padding:0 4px;border-radius:6px;background:#1a1f2b;border:2px solid var(--tc);font:700 15px/15px var(--f-display);color:#fff;text-align:center;z-index:2}
 .t0{--tc:var(--blue);--td:var(--blue-d);--tl:#93c0ff}
 .t1{--tc:var(--red);--td:var(--red-d);--tl:#ffaaaa}
-.unit.done .spr{filter:grayscale(.9) brightness(.6)}
-.unit.done .bob{animation:none}
+.unit.done .spr{filter:grayscale(.85) brightness(.72);animation-play-state:paused !important}
 .unit.sel .spr{filter:drop-shadow(2px 0 0 #fff3b0) drop-shadow(-2px 0 0 #fff3b0) drop-shadow(0 2px 0 #fff3b0) drop-shadow(0 -2px 0 #fff3b0)}
-.unit.sel .bob{animation:bobsel .6s steps(2,jump-none) infinite}
-@keyframes bobsel{50%{transform:translateY(-4px)}}
-.unit.hurt .bob{animation:hurt .42s steps(6) }
-.unit.hurt .spr{filter:brightness(3) saturate(0)}
-@keyframes hurt{20%{transform:translateX(-5px) rotate(-4deg)}40%{transform:translateX(5px) rotate(3deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}100%{transform:none}}
+.unit.hurt .spr{filter:brightness(2.6) saturate(.3)}
+.unit.hurt .lift{animation:hurt .42s steps(6)}
+@keyframes hurt{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}100%{transform:none}}
 .unit.dying .lift{animation:die .7s ease-in forwards}
-@keyframes die{0%{transform:none}30%{transform:translateY(-10px) rotate(-8deg)}100%{transform:translateY(8px) rotate(80deg) scale(.6);opacity:0}}
+@keyframes die{0%{transform:none}30%{transform:translateY(-8px)}100%{transform:translateY(6px) scale(.7);opacity:0}}
+.fxs{position:absolute;background-repeat:no-repeat;image-rendering:pixelated}
+.arrow{position:absolute;left:0;top:0;width:32px;height:32px;margin:-16px;background:url(ts/fx/arrow.png) center/32px no-repeat;image-rendering:pixelated}
 
 /* effects */
 .dmg{position:absolute;font:800 24px var(--f-display);color:#fff;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.6);transform:translate(-50%,-50%);animation:dmg 1s var(--ease) forwards;white-space:nowrap}
@@ -134,7 +132,7 @@ h1{font:700 34px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercas
 </style></head><body>
 <div class="wrap">
   <header class="top">
-    <div><h1>Escarmouche</h1><div class="sub">Prototype · deux joueurs sur le même écran</div></div>
+    <div><h1>Escarmouche</h1><div class="sub">Prototype · deux joueurs sur le même écran · graphismes Tiny Swords (Pixel Frog)</div></div>
     <div class="turn">
       <div class="counts" id="counts"></div>
       <div class="tbadge t0" id="tbadge"><i></i><span id="tlabel">Bleu · tour 1</span></div>
@@ -156,10 +154,10 @@ h1{font:700 34px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercas
 var S = 64, W = 14, H = 9;
 
 /* ---------- map ---------- */
-/* . plaine · f forêt · m montagne · h hautes herbes · w rivière · r route · b pont · T/t tourelle bleue/rouge · N/n Nexus bleu/rouge.
+/* . plaine · f forêt · m montagne · h hautes herbes · w rivière · r chemin · b gué · T/t tourelle bleue/rouge · N/n Nexus bleu/rouge.
    The second half is the first one turned around (same map for both sides). */
 var TOP = [
-  "mmf.Thww......",
+  "m.f.Thww......",
   ".Nr..fww..h.f.",
   ".rrrrrbbrrr...",
   "T.f..hww.m..f.",
@@ -173,8 +171,8 @@ var TER = {
   "m": {n: "Montagne", def: 4, cost: {foot: 3, heavy: 99, agile: 2}},
   "h": {n: "Hautes herbes", def: 2, cost: {foot: 1, heavy: 1, agile: 1}},
   "w": {n: "Rivière", def: 0, cost: {foot: 99, heavy: 99, agile: 99}},
-  "r": {n: "Route", def: 0, cost: {foot: 1, heavy: 1, agile: 1}},
-  "b": {n: "Pont", def: 0, cost: {foot: 1, heavy: 1, agile: 1}},
+  "r": {n: "Chemin", def: 0, cost: {foot: 1, heavy: 1, agile: 1}},
+  "b": {n: "Gué", def: 0, cost: {foot: 1, heavy: 1, agile: 1}},
   "T": {n: "Tourelle", def: 3, cost: {foot: 1, heavy: 1, agile: 1}, team: 0, heal: 1},
   "t": {n: "Tourelle", def: 3, cost: {foot: 1, heavy: 1, agile: 1}, team: 1, heal: 1},
   "N": {n: "Nexus", def: 4, cost: {foot: 1, heavy: 1, agile: 1}, team: 0, heal: 1},
@@ -203,17 +201,8 @@ var CHAMP = [
   {fig: "Sett", tank: "Malphite", adc: "Jinx", mage: "Lux", ass: "Zed", sup: "Soraka"},
   {fig: "Riven", tank: "Galio", adc: "Caitlyn", mage: "Annie", ass: "Akali", sup: "Lulu"}
 ];
-var ICON = {   /* class marks (simple shapes) */
-  fig: '<svg viewBox="0 0 12 12"><path d="M2 10 9 3l1-2-2 1-7 7zM7 9l2 2 1-1-2-2z"/></svg>',
-  tank: '<svg viewBox="0 0 12 12"><path d="M6 1 11 3v3c0 3-2 4.5-5 5.5C3 10.5 1 9 1 6V3z"/></svg>',
-  adc: '<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="6" cy="6" r="1.6"/></svg>',
-  mage: '<svg viewBox="0 0 12 12"><path d="M6 0 7.5 4.5 12 6 7.5 7.5 6 12 4.5 7.5 0 6l4.5-1.5z"/></svg>',
-  ass: '<svg viewBox="0 0 12 12"><path d="M1 11 11 1 9.5 5 6 6.5 5 9.5z"/></svg>',
-  sup: '<svg viewBox="0 0 12 12"><path d="M4.5 1h3v3.5H11v3H7.5V11h-3V7.5H1v-3h3.5z"/></svg>'
-};
-/* the champion's in-game model, cut out (League of Legends Wiki); a bit bigger for the big ones */
+/* the champion's in-game model, cut out (League of Legends Wiki), shown in the unit card */
 function img(name){ var f = name + "_Render.png"; return "https://wiki.leagueoflegends.com/en-us/images/thumb/" + f + "/240px-" + f; }
-var SIZE = {Malphite: 80, Galio: 92, Zed: 84, Lulu: 72, Annie: 70, Caitlyn: 82, Soraka: 86, Riven: 86};
 
 var START = [["fig", 2, 1], ["tank", 2, 2], ["adc", 1, 3], ["mage", 3, 1], ["ass", 3, 3], ["sup", 0, 2]];
 var units = [], uid = 0, turn = 0, day = 1, sel = null, phase = "idle", busy = false;
@@ -226,193 +215,104 @@ function hp10(u){ return Math.max(0, Math.ceil(u.hp / 10)); }
 
 /* ---------- drawing the board (generic scenery drawn here) ---------- */
 var $ = function(id){ return document.getElementById(id); };
-/* ---------- the board, drawn in pixel art (32 px per tile, shown at 2×) ----------
-   Ground first (grass, roads that join their neighbours, river with banks and foam, bridges, paving),
-   then the things that stand up (trees, peaks, tall grass, turrets, Nexus), row by row so the front ones cover the back ones. */
-var P = 32, TOPM = 20, BOTM = 14, cv = null, cx = null, frame = 0;
-var C = {
-  g1: "#72c04a", g2: "#64b041", g3: "#8bd65c", g4: "#4f9a36", g5: "#a7e07a",
-  d1: "#dcb57c", d2: "#c79a5f", d3: "#e9c993", d4: "#a97c47",
-  w1: "#2f78c8", w2: "#3f92dc", w3: "#7cc6f2", w4: "#e9f7ff", s1: "#ecd59c", s2: "#c9a768",
-  t0: "#1c4626", t1: "#2c7a38", t2: "#43a047", t3: "#6cc256", t4: "#9be07a", tk: "#6d4426",
-  m0: "#3e3230", m1: "#6e5d55", m2: "#94806f", m3: "#bfa98f", m4: "#f2f5fb",
-  st0: "#2f323c", st1: "#5c6170", st2: "#858b9b", st3: "#b4bac7", st4: "#d9dde6",
-  e0: "#5a3b22", e1: "#7d5432", e2: "#9b6c40"
-};
-var TEAMC = [["#173f9e", "#2f6fe0", "#5b9bff", "#b5d3ff"], ["#8f1d1d", "#d63b3b", "#ff6f6f", "#ffc4c4"]];
+/* ---------- the board, drawn with the Tiny Swords pack (Pixel Frog) ----------
+   The canvas works at twice the board's size: a tile is 128 px there (the pack's 64 px tiles doubled, no smoothing),
+   and the trees, towers and units keep their own pixel size, so everything has the pack's proportions.
+   An island in the sea: grass with its own edges and animated foam, dirt paths, cliffs for the mountains,
+   swaying trees and bushes, then the turrets (towers) and the Nexus (castle) in the team colours. */
+var A = "ts/", Q = 2, T = S * Q, MG = 1, TOPX = 0, cv = null, g = null, frame = 0, IM = {};
 function rnd(x, y, i){ var h = (x * 374761393 + y * 668265263 + (i || 0) * 2246822519) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-function px(x, y, c){ cx.fillStyle = c; cx.fillRect(x | 0, y | 0, 1, 1); }
-function rect(x, y, w, h, c){ cx.fillStyle = c; cx.fillRect(x | 0, y | 0, w | 0, h | 0); }
-function disc(x0, y0, r, c, sy){ sy = sy || 1; cx.fillStyle = c; for (var y = -r; y <= r; y++) { var w = Math.floor(Math.sqrt(r * r - y * y) + .35); cx.fillRect(x0 - w | 0, y0 + Math.round(y * sy) | 0, w * 2 + 1, Math.max(1, Math.ceil(sy))); } }
-function poly(pts, c){   /* filled polygon, scanline */
-  var ys = pts.map(function(p){ return p[1]; }), y0 = Math.floor(Math.min.apply(null, ys)), y1 = Math.ceil(Math.max.apply(null, ys)); cx.fillStyle = c;
-  for (var y = y0; y <= y1; y++) { var xs = []; for (var i = 0; i < pts.length; i++) { var a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= y + .5 && b[1] > y + .5) || (b[1] <= y + .5 && a[1] > y + .5)) xs.push(a[0] + (y + .5 - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
-    xs.sort(function(p, q){ return p - q; }); for (var j = 0; j + 1 < xs.length; j += 2) cx.fillRect(Math.round(xs[j]), y, Math.round(xs[j + 1]) - Math.round(xs[j]), 1); }
-}
 function M(x, y){ return x < 0 || y < 0 || x >= W || y >= H ? null : MAP[y][x]; }
-function isW(x, y){ var c = M(x, y); return c === null ? null : c === "w" || c === "b"; }
-function isRoad(x, y){ var c = M(x, y); return c === "r" || c === "b" || c === "N" || c === "n" || c === "T" || c === "t"; }
-
-function grass(X, Y, x, y){
-  rect(X, Y, P, P, (x + y) % 2 ? C.g1 : "#6dba47");
-  for (var i = 0; i < 26; i++) { var a = rnd(x, y, i), b = rnd(x, y, i + 50); px(X + a * P, Y + b * P, i % 3 ? C.g2 : C.g3); }
-  for (var k = 0; k < 3; k++) { var tx = X + 3 + rnd(x, y, 90 + k) * 25 | 0, ty = Y + 4 + rnd(x, y, 95 + k) * 24 | 0; px(tx, ty, C.g4); px(tx + 2, ty, C.g4); px(tx + 1, ty + 1, C.g4); px(tx + 1, ty - 1, C.g5); }
-  if (M(x, y) === "." && rnd(x, y, 7) > .72) { var fx = X + 5 + rnd(x, y, 8) * 20 | 0, fy = Y + 6 + rnd(x, y, 9) * 18 | 0, fc = ["#fff6a8", "#ffd1e8", "#ffffff", "#c9b6ff"][rnd(x, y, 10) * 4 | 0];
-    px(fx, fy, fc); px(fx + 1, fy + 1, fc); px(fx - 1, fy + 1, fc); px(fx, fy + 2, fc); px(fx, fy + 1, "#ffcc40"); px(fx + 6, fy + 4, fc); px(fx + 6, fy + 5, "#ffcc40"); }
+function land(x, y){ var c = M(x, y); return c !== null && c !== "w"; }
+function dirt(x, y){ var c = M(x, y); return c === "r" || c === "b" || c === "T" || c === "t" || c === "N" || c === "n"; }
+function high(x, y){ return M(x, y) === "m"; }
+function auto(f, x, y){
+  var w = f(x - 1, y), e = f(x + 1, y), n = f(x, y - 1), s = f(x, y + 1);
+  return [w && e ? 1 : !w && e ? 0 : w && !e ? 2 : 3, n && s ? 1 : !n && s ? 0 : n && !s ? 2 : 3];
 }
-function road(X, Y, x, y){
-  /* a dirt path joining the neighbouring roads; its dark rim only where it meets the grass */
-  var n = isRoad(x, y - 1), so = isRoad(x, y + 1), w = isRoad(x - 1, y), e = isRoad(x + 1, y), a = 7, b = P - 7;
-  var inside = function(i, j){
-    if (i >= a && i < b && j >= a && j < b) return true;
-    if (i >= a && i < b) { if (j < a && n) return true; if (j >= b && so) return true; }
-    if (j >= a && j < b) { if (i < a && w) return true; if (i >= b && e) return true; }
-    return false;
-  };
-  var inOrOut = function(i, j){   /* past the tile edge: part of the next road tile when joined */
-    if (i < 0) return w && j >= a && j < b; if (i >= P) return e && j >= a && j < b;
-    if (j < 0) return n && i >= a && i < b; if (j >= P) return so && i >= a && i < b;
-    return inside(i, j);
-  };
-  for (var j = -1; j <= P; j++) for (var i = -1; i <= P; i++) {
-    if (i < 0 || j < 0 || i >= P || j >= P) continue;
-    if (inside(i, j)) { var r = rnd(x * 97 + i, y * 89 + j, 3); px(X + i, Y + j, r < .06 ? C.d2 : r < .1 ? C.d3 : C.d1); }
-    else if (inOrOut(i - 1, j) || inOrOut(i + 1, j) || inOrOut(i, j - 1) || inOrOut(i, j + 1)) px(X + i, Y + j, C.d4);
-  }
+function loadImages(names){
+  return Promise.all(names.map(function(n){ return new Promise(function(res){ var im = new Image(); im.onload = im.onerror = function(){ res(); }; im.src = A + n + ".png"; IM[n] = im; }); }));
 }
-function water(X, Y, x, y){
-  rect(X, Y, P, P, C.w1);
-  for (var r = 0; r < 4; r++) { var yy = (r * 8 + (frame + x * 3 + y * 5) % 8 + Y) | 0, xx = X + ((rnd(x, y, 300 + r) * 20 + frame * 2) % 24 | 0); rect(xx, yy, 6, 1, C.w2); if (r % 2) rect(xx + 2, yy - 1, 3, 1, C.w3); }
-  /* banks: sand strip + foam on the water side, toward land */
-  var sides = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-  sides.forEach(function(d){
-    var o = isW(x + d[0], y + d[1]); if (o !== false) return;
-    var foam = (frame + x + y) % 4 < 2;
-    if (d[1] === -1) { rect(X, Y, P, 4, C.s1); rect(X, Y + 4, P, 1, C.s2); rect(X, Y + 5, P, 1, foam ? C.w4 : C.w3); }
-    if (d[1] === 1) { rect(X, Y + P - 4, P, 4, C.s2); rect(X, Y + P - 5, P, 1, foam ? C.w4 : C.w3); }
-    if (d[0] === -1) { rect(X, Y, 4, P, C.s1); rect(X + 4, Y, 1, P, C.s2); for (var i = 0; i < P; i += 2) px(X + 5, Y + i + (foam ? 0 : 1), C.w4); }
-    if (d[0] === 1) { rect(X + P - 4, Y, 4, P, C.s1); rect(X + P - 5, Y, 1, P, C.s2); for (var j = 0; j < P; j += 2) px(X + P - 6, Y + j + (foam ? 1 : 0), C.w4); }
-  });
-}
-function bridge(X, Y, x, y){
-  water(X, Y, x, y);
-  rect(X, Y + 7, P, 19, C.e0);
-  for (var i = 0; i < P; i += 4) { rect(X + i, Y + 8, 3, 17, i % 8 ? C.e2 : C.e1); px(X + i + 1, Y + 10, C.e0); px(X + i + 1, Y + 22, C.e0); }
-  rect(X, Y + 5, P, 3, C.e0); rect(X, Y + 5, P, 1, C.e1); rect(X, Y + 25, P, 3, C.e0); rect(X, Y + 25, P, 1, C.e1);
-  for (var p = 3; p < P; p += 14) { rect(X + p, Y + 1, 3, 7, C.e0); rect(X + p, Y + 1, 2, 5, C.e2); rect(X + p, Y + 22, 3, 7, C.e0); rect(X + p, Y + 22, 2, 5, C.e2); }
-}
-function paving(X, Y, x, y, t){
-  rect(X, Y, P, P, C.st2);
-  for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) { var ox = X + c * 8 + (r % 2 ? 4 : 0), oy = Y + r * 8; rect(ox + 1, oy + 1, 6, 6, (r + c) % 3 ? C.st3 : C.st4); rect(ox + 1, oy + 6, 6, 1, C.st1); }
-  rect(X, Y, P, 1, C.st1); rect(X, Y + P - 1, P, 1, C.st1); rect(X, Y, 1, P, C.st1); rect(X + P - 1, Y, 1, P, C.st1);
-  var tc = TEAMC[t]; rect(X + 2, Y + P - 3, P - 4, 1, tc[1]);
-}
-function tree(x0, y0, r, sh){
-  rect(x0 - 1, y0 - 3, 3, 5, C.tk); px(x0 + 1, y0 - 3, "#4d2f1a");
-  disc(x0, y0 + 2, r - 2, "rgba(20,50,20,.35)", .35);
-  var cy = y0 - 3 - r;
-  disc(x0, cy, r + 1, C.t0); disc(x0, cy, r, C.t1); disc(x0 - 1, cy - 1, r - 2, C.t2); disc(x0 - 2, cy - 3, Math.max(1, r - 4), C.t3);
-  px(x0 - 3, cy - 4, C.t4); px(x0 - 2, cy - 5, C.t4); px(x0 + r - 2, cy + 1, C.t0);
-}
-function forest(X, Y, x, y){
-  var a = rnd(x, y, 400);
-  tree(X + 9, Y + 14, 7); tree(X + 23, Y + 11, 8); tree(X + 15 + (a * 4 | 0), Y + 29, 8);
-}
-function peak(cx0, base, w, h){
-  var l = cx0 - w / 2, r = cx0 + w / 2, top = base - h;
-  poly([[l - 1, base + 1], [cx0, top - 1], [r + 1, base + 1]], C.m0);
-  poly([[l, base], [cx0, top], [cx0, base]], C.m3); poly([[cx0, top], [r, base], [cx0, base]], C.m1);
-  poly([[l + w * .18, base], [cx0, top + h * .35], [cx0, base]], C.m2);
-  poly([[cx0 - w * .2, top + h * .3], [cx0, top], [cx0 + w * .2, top + h * .3], [cx0 + w * .08, top + h * .24], [cx0, top + h * .32], [cx0 - w * .1, top + h * .22]], C.m4);
-  for (var i = 0; i < 5; i++) px(cx0 + (rnd(cx0, base, i) - .5) * w * .5, base - rnd(base, cx0, i) * h * .5, C.m0);
-}
-function mountain(X, Y){ peak(X + 12, Y + 30, 24, 34); peak(X + 23, Y + 31, 18, 22); }
-function brush(X, Y, x, y){
-  for (var i = 0; i < 13; i++) {
-    var bx = X + 2 + (i * 9 + (rnd(x, y, 500 + i) * 4 | 0)) % 28, by = Y + 14 + (i % 4) * 5, h = 9 + (rnd(x, y, 520 + i) * 7 | 0), lean = rnd(x, y, 540 + i) > .5 ? 1 : -1;
-    for (var k = 0; k < h; k++) { var xx = bx + Math.round(lean * k * k / (h * 3)); px(xx, by - k, k > h - 3 ? C.t4 : k > h / 2 ? C.t3 : C.t2); px(xx + 1, by - k, k > h - 3 ? C.t3 : C.t1); }
-  }
-}
-function turret(X, Y, t){
-  var tc = TEAMC[t], glow = .5 + .5 * Math.sin(frame / 2);
-  disc(X + 16, Y + 28, 11, "rgba(0,0,0,.25)", .35);
-  poly([[X + 7, Y + 28], [X + 10, Y + 8], [X + 22, Y + 8], [X + 25, Y + 28]], C.st0);
-  poly([[X + 8, Y + 27], [X + 11, Y + 9], [X + 16, Y + 9], [X + 16, Y + 27]], C.st3); poly([[X + 16, Y + 9], [X + 21, Y + 9], [X + 24, Y + 27], [X + 16, Y + 27]], C.st1);
-  rect(X + 8, Y + 17, 16, 2, C.st0); rect(X + 9, Y + 17, 14, 1, tc[1]);
-  rect(X + 6, Y + 5, 20, 4, C.st0); rect(X + 7, Y + 5, 18, 2, C.st2);
-  poly([[X + 16, Y - 14], [X + 22, Y - 4], [X + 16, Y + 5], [X + 10, Y - 4]], tc[0]);
-  poly([[X + 16, Y - 13], [X + 21, Y - 4], [X + 16, Y + 4]], tc[1]); poly([[X + 16, Y - 13], [X + 11, Y - 4], [X + 16, Y + 4]], tc[2]);
-  px(X + 14, Y - 6, tc[3]); px(X + 14, Y - 7, tc[3]); px(X + 13, Y - 4, tc[3]);
-  cx.globalAlpha = .18 + glow * .2; disc(X + 16, Y - 4, 10, tc[2]); cx.globalAlpha = 1;
-}
-function nexus(X, Y, t){
-  var tc = TEAMC[t], glow = .5 + .5 * Math.sin(frame / 2.5);
-  disc(X + 16, Y + 28, 15, "rgba(0,0,0,.25)", .35);
-  poly([[X + 2, Y + 29], [X + 6, Y + 20], [X + 26, Y + 20], [X + 30, Y + 29]], C.st0);
-  poly([[X + 3, Y + 28], [X + 7, Y + 21], [X + 25, Y + 21], [X + 29, Y + 28]], C.st2); rect(X + 4, Y + 26, 24, 2, C.st1); rect(X + 6, Y + 23, 20, 1, tc[1]);
-  poly([[X + 16, Y - 22], [X + 25, Y - 2], [X + 16, Y + 22], [X + 7, Y - 2]], tc[0]);
-  poly([[X + 16, Y - 20], [X + 24, Y - 2], [X + 16, Y + 20]], tc[1]); poly([[X + 16, Y - 20], [X + 8, Y - 2], [X + 16, Y + 20]], tc[2]);
-  poly([[X + 16, Y - 20], [X + 12, Y - 4], [X + 16, Y + 2]], tc[3]);
-  poly([[X + 5, Y + 2], [X + 8, Y - 6], [X + 10, Y + 4]], tc[1]); poly([[X + 27, Y + 2], [X + 24, Y - 6], [X + 22, Y + 4]], tc[0]);
-  cx.globalAlpha = .12 + glow * .22; disc(X + 16, Y - 1, 16, tc[2]); cx.globalAlpha = 1;
-}
-function bushDeco(X, Y, x, y){
-  if (M(x, y) !== "." || rnd(x, y, 600) < .8) return;
-  var bx = X + 8 + rnd(x, y, 601) * 16 | 0, by = Y + 12 + rnd(x, y, 602) * 14 | 0;
-  disc(bx, by + 3, 5, "rgba(20,50,20,.3)", .35); disc(bx, by, 5, C.t0); disc(bx, by, 4, C.t2); disc(bx - 1, by - 1, 2, C.t3); px(bx - 2, by - 2, C.t4);
+function cellXY(x, y){ return [MG * T + x * T, TOPX + MG * T + y * T]; }
+function tile(img, col, row, X, Y, sh){ g.drawImage(img, col * 64, row * 64, 64, sh || 64, X, Y, T, (sh || 64) * Q); }
+/* one frame of a strip of animation frames, drawn at the pack's own pixel size (bottom-centre at bx, by) */
+function strip(img, fw, fh, f, bx, by, k){
+  k = k || 1; var n = Math.max(1, Math.round(img.width / fw)); f = ((f % n) + n) % n;
+  g.drawImage(img, f * fw, 0, fw, fh, Math.round(bx - fw * k / 2), Math.round(by - fh * k), Math.round(fw * k), Math.round(fh * k));
 }
 function drawBoard(){
-  if (!cv) { cv = document.createElement("canvas"); cv.width = W * P; cv.height = H * P + TOPM + BOTM; cv.className = "terrain"; $("tiles").appendChild(cv); cx = cv.getContext("2d"); }
-  cx.clearRect(0, 0, cv.width, cv.height);
-  /* the board's front edge: earth and rock under the grass */
-  var by = TOPM + H * P;
-  rect(0, by, W * P, BOTM, C.e1); for (var i = 0; i < W * P; i += 2) { px(i, by + (rnd(i, 1, 1) * BOTM | 0), C.e0); px(i + 1, by + 2 + (rnd(i, 2, 2) * 8 | 0), C.e2); } rect(0, by, W * P, 2, C.e0);
-  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
-    var c = MAP[y][x], X = x * P, Y = TOPM + y * P;
-    if (c === "w") water(X, Y, x, y);
-    else if (c === "b") bridge(X, Y, x, y);
-    else if (c === "N" || c === "n") paving(X, Y, x, y, c === "N" ? 0 : 1);
-    else { grass(X, Y, x, y); if (c === "r" || c === "T" || c === "t") road(X, Y, x, y); }
+  if (!cv) {
+    cv = document.createElement("canvas"); cv.width = (W + 2 * MG) * T; cv.height = (H + 2 * MG) * T + TOPX; cv.className = "terrain";
+    cv.style.width = cv.width / Q + "px"; cv.style.height = cv.height / Q + "px"; cv.style.left = -MG * T / Q + "px"; cv.style.top = -(MG * T + TOPX) / Q + "px";
+    $("tiles").appendChild(cv); g = cv.getContext("2d");
   }
-  /* rivers flowing off the board: a little foam where they meet the edge */
-  for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < W; xx++) { var X2 = xx * P, Y2 = TOPM + yy * P; if (xx && xx % 1 === 0) rect(X2, Y2, 1, P, "rgba(0,0,0,.05)"); if (yy) rect(X2, Y2, P, 1, "rgba(0,0,0,.05)"); }
-  for (var y3 = 0; y3 < H; y3++) for (var x3 = 0; x3 < W; x3++) {
-    var c3 = MAP[y3][x3], X3 = x3 * P, Y3 = TOPM + y3 * P;
-    if (c3 === "f") forest(X3, Y3, x3, y3); else if (c3 === "m") mountain(X3, Y3); else if (c3 === "h") brush(X3, Y3, x3, y3);
-    else if (c3 === "T" || c3 === "t") turret(X3, Y3, c3 === "T" ? 0 : 1); else if (c3 === "N" || c3 === "n") nexus(X3, Y3, c3 === "N" ? 0 : 1); else bushDeco(X3, Y3, x3, y3);
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = "#47aba9"; g.fillRect(0, 0, cv.width, cv.height);
+  var x, y, p;
+  /* rocks in the water, then the foam that laps around the shores */
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (!land(x, y) && rnd(x, y, 11) < .35) { p = cellXY(x, y); strip(IM["wrock" + (1 + (rnd(x, y, 12) * 4 | 0))], 64, 64, frame + x * 5, p[0] + T / 2, p[1] + T * .8); }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    if (!land(x, y)) continue;
+    var shore = false; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (!land(x + dx, y + dy)) shore = true;
+    if (!shore) continue; p = cellXY(x, y);
+    g.drawImage(IM.foam, ((frame + x * 3 + y * 7) % 16) * 192, 0, 192, 192, p[0] - T, p[1] - T, 3 * T, 3 * T);
+  }
+  /* grass, then the dirt paths on top */
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (!land(x, y)) continue; p = cellXY(x, y); var a = auto(land, x, y); tile(IM.grass, a[0], a[1], p[0], p[1]); }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (!dirt(x, y)) continue; p = cellXY(x, y); var d = auto(dirt, x, y); tile(IM.dirt, d[0], d[1], p[0], p[1]); }
+  /* everything that stands up, row by row so the front covers the back */
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    var c = MAP[y][x]; p = cellXY(x, y); var X = p[0], Y = p[1], cxm = X + T / 2;
+    if (c === "m") {   /* a raised block of land with its cliff, and a rock on top */
+      var lift = T * .42, h = auto(high, x, y);
+      tile(IM.grass, 5 + h[0], h[1], X, Y - lift);
+      if (!high(x, y + 1)) tile(IM.grass, 5 + h[0], 4, X, Y + T - lift, lift / Q);
+      if (rnd(x, y, 21) < .6) g.drawImage(IM["rock" + (1 + (rnd(x, y, 22) * 4 | 0))], cxm - 32 + (rnd(x, y, 23) - .5) * 30, Y - lift + 20);
+    } else if (c === "f") {
+      var tv = rnd(x, y, 31) < .5 ? "tree1" : "tree2";
+      strip(IM[tv], 192, 256, frame + x * 3 + y, cxm + (rnd(x, y, 32) - .5) * 16, Y + T + 4);
+    } else if (c === "h") {
+      strip(IM["bush" + (1 + (rnd(x, y, 41) * 4 | 0))], 128, 128, frame + x, X + T * .32, Y + T * .78);
+      strip(IM["bush" + (1 + (rnd(x, y, 42) * 4 | 0))], 128, 128, frame + y + 3, X + T * .7, Y + T * 1.02);
+    } else if (c === "T" || c === "t") {
+      g.drawImage(IM["tower" + (c === "T" ? 0 : 1)], cxm - 64, Y + T - 236);
+    } else if (c === "N" || c === "n") {
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      g.drawImage(IM["castle" + (c === "N" ? 0 : 1)], cxm - 320 * .62 / 2, Y + T + 2 - 256 * .62, 320 * .62, 256 * .62);
+      g.imageSmoothingEnabled = false;
+    } else if (c === "." && rnd(x, y, 51) < .14) {
+      g.drawImage(IM["rock" + (1 + (rnd(x, y, 52) * 4 | 0))], X + 20 + rnd(x, y, 53) * (T - 104), Y + 24 + rnd(x, y, 54) * (T - 96));
+    }
   }
 }
-function drawTiles(){ drawBoard(); setInterval(function(){ if (document.hidden) return; frame++; drawBoard(); }, 260); }
+var TILES_READY = loadImages(["grass", "dirt", "foam", "tree1", "tree2", "bush1", "bush2", "bush3", "bush4", "rock1", "rock2", "rock3", "rock4", "wrock1", "wrock2", "wrock3", "wrock4", "tower0", "tower1", "castle0", "castle1"]);
+function drawTiles(){ TILES_READY.then(function(){ drawBoard(); setInterval(function(){ if (document.hidden) return; frame++; drawBoard(); }, 110); }); }
 
-/* ---------- pieces: the champion's in-game model, pixelated to the board's scale, with a 1-pixel outline in the team colour ---------- */
-var SPRW = 40, SPRH = 52;
-function sprite(u, canvas){
-  var name = CHAMP[u.t][u.k], im = new Image();
-  im.onload = function(){
-    var h = Math.round((SIZE[name] || 84) / 1.95), w = Math.round(im.width * h / im.height), ox = Math.round((SPRW - w) / 2), oy = SPRH - 6 - h;
-    var g = canvas.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-    var tmp = document.createElement("canvas"); tmp.width = SPRW; tmp.height = SPRH; var t = tmp.getContext("2d"); t.imageSmoothingQuality = "high";
-    if (u.t) { t.translate(SPRW, 0); t.scale(-1, 1); }
-    t.filter = "brightness(1.3) contrast(1.15) saturate(1.3)";   /* the in-game models are dark: lift them so they read on the grass */
-    t.drawImage(im, u.t ? SPRW - ox - w : ox, oy, w, h); t.setTransform(1, 0, 0, 1, 0, 0); t.filter = "none";
-    var sil = document.createElement("canvas"); sil.width = SPRW; sil.height = SPRH; var s = sil.getContext("2d");
-    s.drawImage(tmp, 0, 0); s.globalCompositeOperation = "source-in"; s.fillStyle = TEAMC[u.t][1]; s.fillRect(0, 0, SPRW, SPRH);
-    var dk = document.createElement("canvas"); dk.width = SPRW; dk.height = SPRH; var k2 = dk.getContext("2d");
-    k2.drawImage(tmp, 0, 0); k2.globalCompositeOperation = "source-in"; k2.fillStyle = "#0d1018"; k2.fillRect(0, 0, SPRW, SPRH);
-    g.clearRect(0, 0, SPRW, SPRH);
-    /* team base: a small pixel disc */
-    var cxs = SPRW / 2, cys = SPRH - 5, T = TEAMC[u.t];
-    g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(cxs - 11, cys + 1, 22, 3);
-    [[13, 3, T[0]], [12, 2, T[1]], [9, 1, T[2]]].forEach(function(e){ g.fillStyle = e[2]; for (var yy = -e[1]; yy <= e[1]; yy++) { var ww = Math.round(e[0] * Math.sqrt(1 - yy * yy / ((e[1] + .5) * (e[1] + .5)))); g.fillRect(cxs - ww, cys + yy - (e === null ? 0 : 0), ww * 2, 1); } });
-    [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function(d){ g.drawImage(dk, d[0], d[1]); });   /* dark outline, then the team colour */
-    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function(d){ g.drawImage(sil, d[0], d[1]); });
-    g.drawImage(tmp, 0, 0);
-  };
-  im.onerror = function(){ var g = canvas.getContext("2d"), T = TEAMC[u.t]; g.fillStyle = T[1]; g.fillRect(12, 18, 16, 24); g.fillStyle = "#fff"; g.font = "bold 14px sans-serif"; g.fillText(name[0], 15, 36); };
-  im.src = img(name);
+/* ---------- pieces: the pack's animated troops in the team colours ----------
+   fw: frame size in the sheet; foot: where the feet are in the frame (0–1); frame counts for each animation. */
+var AN = {
+  fig: {fw: 192, foot: .7, idle: 8, run: 6, atk: 4},
+  tank: {fw: 320, foot: .61, idle: 12, run: 6, atk: 3},
+  adc: {fw: 192, foot: .7, idle: 6, run: 4, atk: 8},
+  mage: {fw: 192, foot: .7, idle: 6, run: 4, atk: 11},
+  ass: {fw: 192, foot: .7, idle: 8, run: 6, atk: 4},
+  sup: {fw: 192, foot: .7, idle: 8, run: 6, atk: 3}
+};
+var FMS = 100;   /* ms per frame */
+function anim(u, name, once){
+  var e = EL[u.id]; if (!e) return Promise.resolve();
+  var s = e.querySelector(".spr"), a = AN[u.k], n = a[name], w = a.fw / Q;
+  s.style.width = s.style.height = w + "px"; s.style.left = (S - w) / 2 + "px"; s.style.top = (S - 6 - w * a.foot) + "px";
+  s.style.backgroundImage = "url(" + A + "u" + u.t + "/" + u.k + "_" + name + ".png)"; s.style.backgroundSize = (n * w) + "px " + w + "px";
+  s.style.setProperty("--ex", -(n * w) + "px");
+  s.style.animation = "none"; void s.offsetWidth;
+  s.style.animation = "spr " + n * FMS + "ms steps(" + n + ") " + (once ? "1 forwards" : "infinite") + (once ? "" : " -" + Math.round(rnd(u.id, 1, 3) * n) * FMS + "ms");
+  if (!once) return Promise.resolve();
+  return wait(n * FMS).then(function(){ if (EL[u.id] && u.hp > 0) anim(u, "idle"); });
 }
+function face(u, left){ var e = EL[u.id]; if (e) e.classList.toggle("flip", !!left); }
 var EL = {};
-function unitHTML(u){ return '<div class="lift"><div class="bob" style="--d:-' + (u.id * .37 % 2.8).toFixed(2) + 's"><canvas class="spr" width="' + SPRW + '" height="' + SPRH + '"></canvas></div></div><div class="cls">' + ICON[u.k] + '</div><div class="hp"></div>'; }
+function unitHTML(u){ return '<div class="lift"><div class="shd"></div><div class="spr"></div></div><div class="hp"></div>'; }
 
 function place(u){ var e = EL[u.id]; e.style.transform = "translate(" + u.x * S + "px," + u.y * S + "px)"; e.style.zIndex = 10 + u.y * 2 + 1; }
 function refreshUnit(u){
@@ -422,7 +322,7 @@ function refreshUnit(u){
 }
 function drawUnits(){
   $("units").innerHTML = ""; EL = {};
-  units.forEach(function(u){ if (u.hp <= 0) return; var e = document.createElement("div"); e.className = "unit t" + u.t; e.innerHTML = unitHTML(u); $("units").appendChild(e); EL[u.id] = e; sprite(u, e.querySelector(".spr")); place(u); refreshUnit(u); });
+  units.forEach(function(u){ if (u.hp <= 0) return; var e = document.createElement("div"); e.className = "unit t" + u.t + (u.t ? " flip" : ""); e.innerHTML = unitHTML(u); $("units").appendChild(e); EL[u.id] = e; anim(u, "idle"); place(u); refreshUnit(u); });
 }
 function refreshAll(){ units.forEach(refreshUnit); counts(); }
 function counts(){
@@ -472,37 +372,54 @@ function forecast(a, d){
 /* ---------- animations ---------- */
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function walk(u, path){
-  var e = EL[u.id], lift = e.querySelector(".lift"), i = 1;
+  var e = EL[u.id], i = 1;
+  anim(u, "run");
   return new Promise(function(res){
     (function step(){
       if (i >= path.length) { res(); return; }
       var a = path[i - 1], b = path[i];
+      if (b[0] !== a[0]) face(u, b[0] < a[0]);
       e.style.zIndex = 10 + Math.max(a[1], b[1]) * 2 + 1;
-      e.animate([{transform: "translate(" + a[0] * S + "px," + a[1] * S + "px)"}, {transform: "translate(" + b[0] * S + "px," + b[1] * S + "px)"}], {duration: 150, easing: "linear", fill: "forwards"});
-      lift.animate([{transform: "translateY(0)"}, {transform: "translateY(-11px)"}, {transform: "translateY(0)"}], {duration: 150, easing: "ease-out"});
-      i++; setTimeout(step, 150);
+      e.animate([{transform: "translate(" + a[0] * S + "px," + a[1] * S + "px)"}, {transform: "translate(" + b[0] * S + "px," + b[1] * S + "px)"}], {duration: 190, easing: "linear", fill: "forwards"});
+      i++; setTimeout(step, 190);
     })();
-  }).then(function(){ e.getAnimations().forEach(function(an){ an.cancel(); }); place(u); });
+  }).then(function(){ e.getAnimations().forEach(function(an){ an.cancel(); }); place(u); face(u, u.t === 1); anim(u, "idle"); });
 }
-function center(u){ return [u.x * S + S / 2, u.y * S + S / 2 - 18]; }
-function floatText(u, txt, cls){ var c = center(u), d = document.createElement("div"); d.className = "dmg" + (cls ? " " + cls : ""); d.textContent = txt; d.style.left = c[0] + "px"; d.style.top = (c[1] - 18) + "px"; $("fx").appendChild(d); setTimeout(function(){ d.remove(); }, 1000); }
+function center(u){ return [u.x * S + S / 2, u.y * S + S / 2 - 10]; }
+function floatText(u, txt, cls){ var c = center(u), d = document.createElement("div"); d.className = "dmg" + (cls ? " " + cls : ""); d.textContent = txt; d.style.left = c[0] + "px"; d.style.top = (c[1] - 22) + "px"; $("fx").appendChild(d); setTimeout(function(){ d.remove(); }, 1000); }
+/* a one-shot strip of frames from the pack, centred on (x, y) */
+function fxSprite(src, fw, n, x, y, size, filter){
+  var d = document.createElement("div"); d.className = "fxs";
+  d.style.cssText = "left:" + (x - size / 2) + "px;top:" + (y - size / 2) + "px;width:" + size + "px;height:" + size + "px;background-image:url(" + A + "fx/" + src + ");background-size:" + n * size + "px " + size + "px;--ex:" + (-n * size) + "px;animation:spr " + n * 70 + "ms steps(" + n + ") 1 forwards" + (filter ? ";filter:" + filter : "");
+  $("fx").appendChild(d);
+  return wait(n * 70).then(function(){ d.remove(); });
+}
 function lunge(a, d){
-  var lift = EL[a.id].querySelector(".lift"), dx = (d.x - a.x) * S * .32, dy = (d.y - a.y) * S * .32;
-  return lift.animate([{transform: "none"}, {transform: "translate(" + (-dx * .25) + "px," + (-dy * .25 - 4) + "px)", offset: .3}, {transform: "translate(" + dx + "px," + dy + "px)", offset: .55}, {transform: "none"}], {duration: 380, easing: "ease-in-out"}).finished;
+  face(a, d.x < a.x || (d.x === a.x && a.t === 1));
+  var lift = EL[a.id].querySelector(".lift"), dx = (d.x - a.x) * S * .3, dy = (d.y - a.y) * S * .3;
+  var swing = anim(a, "atk", true);
+  lift.animate([{transform: "none"}, {transform: "translate(" + dx + "px," + dy + "px)", offset: .45}, {transform: "none"}], {duration: 420, easing: "ease-in-out"});
+  return wait(Math.min(AN[a.k].atk * FMS, 380)).then(function(){ var c = center(d); fxSprite("boom.png", 192, 8, c[0], c[1] + 6, 70); return swing; });
 }
-function shoot(a, d, arc){
-  var s = center(a), t = center(d), p = document.createElement("div"); p.className = "shot"; p.style.setProperty("--sc", a.t ? "#ff6b6b" : "#6ba8ff");
-  $("fx").appendChild(p);
-  var kf = [], N = 12; for (var i = 0; i <= N; i++) { var k = i / N, x = s[0] + (t[0] - s[0]) * k, y = s[1] + (t[1] - s[1]) * k - (arc ? Math.sin(k * Math.PI) * 60 : 0); kf.push({transform: "translate(" + x + "px," + y + "px)"}); }
-  return p.animate(kf, {duration: arc ? 520 : 260, easing: "linear"}).finished.then(function(){ p.remove(); });
+function shoot(a, d){
+  face(a, d.x < a.x || (d.x === a.x && a.t === 1));
+  var cast = anim(a, "atk", true), s = center(a), t = center(d);
+  if (a.k === "mage") return wait(AN.mage.atk * FMS * .55).then(function(){ return fxSprite("spell.png", 192, 11, t[0], t[1] - 8, 100, a.t ? "hue-rotate(250deg) saturate(1.6)" : "hue-rotate(110deg) saturate(1.4)"); }).then(function(){ return cast; });
+  return wait(AN.adc.atk * FMS * .6).then(function(){
+    var p = document.createElement("div"); p.className = "arrow"; $("fx").appendChild(p);
+    var kf = [], N = 14, prev = s; for (var i = 0; i <= N; i++) { var k = i / N, x = s[0] + (t[0] - s[0]) * k, y = s[1] + (t[1] - s[1]) * k - Math.sin(k * Math.PI) * 34;
+      var ang = Math.atan2(y - prev[1], x - prev[0]) * 180 / Math.PI; if (i === 0) { var k2 = 1 / N; ang = Math.atan2(s[1] + (t[1] - s[1]) * k2 - Math.sin(k2 * Math.PI) * 34 - s[1], (t[0] - s[0]) * k2) * 180 / Math.PI; }
+      kf.push({transform: "translate(" + x + "px," + y + "px) rotate(" + ang + "deg)"}); prev = [x, y]; }
+    return p.animate(kf, {duration: 300, easing: "linear"}).finished.then(function(){ p.remove(); fxSprite("boom.png", 192, 8, t[0], t[1] + 6, 60); });
+  });
 }
-function hurt(u){ var e = EL[u.id]; if (!e) return; e.classList.remove("hurt"); void e.offsetWidth; e.classList.add("hurt"); }
-function puff(u){ var c = center(u); for (var i = 0; i < 10; i++) { var p = document.createElement("div"), a = i / 10 * Math.PI * 2; p.className = "puff"; p.style.left = c[0] + "px"; p.style.top = (c[1] + 18) + "px"; p.style.setProperty("--dx", Math.cos(a) * 30 + "px"); p.style.setProperty("--dy", Math.sin(a) * 18 + "px"); $("fx").appendChild(p); setTimeout(function(x){ return function(){ x.remove(); }; }(p), 700); } }
-function sparkles(u){ var c = center(u); for (var i = 0; i < 8; i++) { var p = document.createElement("div"); p.className = "spark"; p.style.left = (c[0] - 16 + Math.random() * 32) + "px"; p.style.top = (c[1] + 10 + Math.random() * 14) + "px"; p.style.setProperty("--dx", (Math.random() * 16 - 8) + "px"); p.style.animationDelay = (Math.random() * .25) + "s"; $("fx").appendChild(p); setTimeout(function(x){ return function(){ x.remove(); }; }(p), 1200); } }
+function hurt(u){ var e = EL[u.id]; if (!e) return; e.classList.remove("hurt"); void e.offsetWidth; e.classList.add("hurt"); setTimeout(function(){ e.classList.remove("hurt"); }, 420); }
+function puff(u){ var c = center(u); fxSprite("dust.png", 64, 10, c[0], c[1] + 14, 90); }
+function sparkles(u){ var c = center(u); fxSprite("spell.png", 192, 11, c[0], c[1] - 8, 100); }
 function kill(u){ var e = EL[u.id]; puff(u); e.classList.add("dying"); return wait(700).then(function(){ e.remove(); delete EL[u.id]; }); }
 function strike(a, d){
   var dm = Math.min(d.hp, dmgOf(a, d, Math.floor(Math.random() * 10)));
-  var go = KIND[a.k].ind ? shoot(a, d, true) : dist(a.x, a.y, d.x, d.y) > 1 ? lunge(a, d).then(function(){ return shoot(a, d, false); }) : lunge(a, d);
+  var go = a.k === "adc" || a.k === "mage" ? shoot(a, d) : lunge(a, d);
   return go.then(function(){ d.hp -= dm; hurt(d); floatText(d, "−" + Math.ceil(dm / 10)); refreshUnit(d); return wait(380); });
 }
 function attack(a, d){
@@ -598,7 +515,7 @@ $("hit").addEventListener("click", function(ev){
   }
   if (phase === "heal") {
     var u3 = sel; if (!o || healFrom(u3, u3.x, u3.y).indexOf(o) < 0) return;
-    o.hp = Math.min(100, o.hp + 30); sparkles(o); floatText(o, "+3", "heal"); refreshUnit(o); showUnit(o); finish(u3);
+    face(u3, o.x < u3.x); anim(u3, "atk", true); o.hp = Math.min(100, o.hp + 30); sparkles(o); floatText(o, "+3", "heal"); refreshUnit(o); showUnit(o); finish(u3);
   }
 });
 $("hit").addEventListener("contextmenu", function(ev){ ev.preventDefault(); cancel(); });
@@ -642,7 +559,7 @@ function showUnit(u){
 }
 
 /* ---------- fit the board to the screen ---------- */
-function fit(){ var w = $("stage").clientWidth - 16, k = Math.min(1, w / (W * S)); $("scaler").style.transform = "scale(" + k + ")"; $("stage").style.height = (H * S * k + 150 * k + 30) + "px"; }
+function fit(){ var w = $("stage").clientWidth - 8, k = Math.min(1, w / ((W + 2) * S)); $("scaler").style.transform = "scale(" + k + ")"; $("stage").style.height = ((H + 2) * S * k + 14) + "px"; }
 window.addEventListener("resize", fit);
 
 drawTiles(); drawUnits(); refreshAll(); fit(); banner();
