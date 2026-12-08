@@ -1,2 +1,6 @@
 Graphismes : Tiny Swords (ancienne version), Pixel Frog — https://pixelfrog-assets.itch.io/tiny-swords
-Licence CC0 1.0 (domaine public). house_n.png : version grisée de House_Yellow.png.
+Licence CC0 1.0 (domaine public).
+
+Bâtiments (esc/b/), cavalier, baliste, dragon, vouivre, galère et vaisseau de guerre (esc/u0, esc/u1) :
+MiniWorld Sprites, Shade — https://opengameart.org/content/miniworld-sprites
+Licence CC0 1.0 (domaine public). Voiles et vouivre recolorées aux couleurs des équipes, fanion ajouté sur la baliste.

@@ -6,9 +6,9 @@
 /* Escarmouche — a small tactics game in the spirit of Advance Wars and Wargroove.
    The whole screen is the game: the map in the middle, the pixel UI of the Tiny Swords pack laid over it
    (carved wood panels, team ribbons, blue buttons, the corner cursor), a pixel font everywhere.
-   Graphics: Tiny Swords (old version) by Pixel Frog, CC0. Sounds: Kenney, CC0. */
+   Graphics: Tiny Swords (old version) by Pixel Frog, CC0; buildings, cavalry, siege, flyers and ships from MiniWorld Sprites by Shade, CC0. Sounds: Kenney, CC0. */
 :root{
-  --blue:#4a90e2; --red:#e2504a; --neu:#cfc8b4; --gold:#f4c542;
+  --blue:#3d8bff; --red:#ff4438; --neu:#cfc8b4; --gold:#f4c542;
   --ink:#2b1d12; --ink2:#6b4f36; --cream:#fff6e0; --bg:#14181f;
   --f:"Pixelify Sans","Courier New",monospace; --S:64px; --ease:cubic-bezier(.22,1,.36,1); --spring:cubic-bezier(.2,1.4,.4,1);
 }
@@ -102,21 +102,26 @@ button{font:inherit;color:inherit;cursor:url(esc/ui/arrow.png) 4 2,pointer}
 @keyframes glowm{50%{opacity:.6}}
 @keyframes mvin{from{opacity:0;transform:scale(.85)}}
 .arrow{position:absolute;inset:0;pointer-events:none;overflow:visible}
-.cursor{position:absolute;z-index:550;width:var(--S);height:var(--S);pointer-events:none;background:url(esc/ui/cursor.png) center/100% 100% no-repeat;image-rendering:pixelated;transition:left .08s linear,top .08s linear;animation:cur 1s steps(2) infinite}
+.cursor{position:absolute;left:0;top:0;z-index:550;width:var(--S);height:var(--S);pointer-events:none}
+.cursor::after{content:"";position:absolute;inset:0;background:url(esc/ui/cursor.png) center/100% 100% no-repeat;image-rendering:pixelated;animation:cur 1s steps(2) infinite}
 @keyframes cur{50%{transform:scale(1.08)}}
 .unit{position:absolute;width:var(--S);height:var(--S);will-change:transform}
-.unit .ring{position:absolute;left:12px;right:12px;bottom:4px;height:13px;border-radius:50%;background:color-mix(in srgb,var(--tc) 55%,transparent);box-shadow:0 0 0 2px var(--tc)}
+.unit .ring{position:absolute;left:8px;right:8px;bottom:3px;height:16px;border-radius:50%;background:color-mix(in srgb,var(--tc) 70%,transparent);box-shadow:0 0 0 3px var(--tc),0 2px 0 3px rgba(0,0,0,.45)}
+.unit.air .ring{left:16px;right:16px;bottom:0;height:10px;background:rgba(0,0,0,.28);box-shadow:0 0 0 3px var(--tc)}
+.unit.air .lift{animation:hover 1.6s ease-in-out infinite}
+@keyframes hover{50%{transform:translateY(-5px)}}
+.unit.sea .ring{left:4px;right:4px;bottom:2px;height:14px;background:rgba(255,255,255,.22)}
 .unit .lift{position:absolute;inset:0}
-.unit .spr{position:absolute;background-repeat:no-repeat;image-rendering:pixelated}
+.unit .spr{position:absolute;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(2px 0 0 var(--tc)) drop-shadow(-2px 0 0 var(--tc)) drop-shadow(0 2px 0 var(--tc)) drop-shadow(0 -2px 0 var(--tc))}
 .unit.flip .spr{transform:scaleX(-1)}
 .unit .crown{position:absolute;left:50%;width:22px;height:14px;margin-left:-11px;z-index:2;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #3b2a1a) drop-shadow(1px 0 0 #3b2a1a) drop-shadow(-1px 0 0 #3b2a1a)}
 @keyframes spr{from{background-position:0 var(--ey)}to{background-position:var(--ex) var(--ey)}}
-.unit .hp{position:absolute;right:1px;bottom:0;min-width:20px;height:20px;padding:0 3px;background:#1c1410;box-shadow:0 0 0 2px var(--tc);font:700 16px/20px var(--f);color:#fff;text-align:center;z-index:3}
+.unit .hp{position:absolute;right:1px;bottom:0;min-width:20px;height:20px;padding:0 3px;background:color-mix(in srgb,var(--tc) 55%,#1c1410);box-shadow:0 0 0 2px var(--tc),0 0 0 4px #1c1410;font:700 16px/20px var(--f);color:#fff;text-align:center;z-index:3}
 .unit .cap{position:absolute;left:1px;bottom:0;height:20px;padding:0 4px;background:#1c1410;box-shadow:0 0 0 2px #ffd76b;font:700 14px/20px var(--f);color:#ffd76b;z-index:3}
 .unit .rank{position:absolute;left:0;top:-4px;z-index:3;font:700 13px/1 var(--f);color:#ffd76b;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
 .t0{--tc:var(--blue)} .t1{--tc:var(--red)} .t2{--tc:var(--neu)}
-.unit.done .spr{filter:grayscale(1) brightness(.62)}
-.unit.done .ring{box-shadow:0 0 0 2px #555;background:rgba(80,80,80,.35)}
+.unit.done .spr{filter:grayscale(1) brightness(.6) drop-shadow(2px 0 0 var(--tc)) drop-shadow(-2px 0 0 var(--tc)) drop-shadow(0 2px 0 var(--tc)) drop-shadow(0 -2px 0 var(--tc))}
+.unit.done .ring{opacity:.6}
 .unit.hurt .spr{filter:brightness(3) saturate(0)}
 .unit.hurt .lift{animation:hurt .4s steps(6)}
 @keyframes hurt{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}100%{transform:none}}
@@ -126,7 +131,7 @@ button{font:inherit;color:inherit;cursor:url(esc/ui/arrow.png) 4 2,pointer}
 @keyframes spawn{from{transform:translateY(-26px) scale(.6);opacity:0}}
 .unit.hidden{display:none}
 .unit.lurk .lift{opacity:.55}
-.unit.boost .spr{filter:drop-shadow(0 0 3px #ffd76b) drop-shadow(0 0 6px #ffb020)}
+.unit.boost .spr{filter:drop-shadow(2px 0 0 #ffd76b) drop-shadow(-2px 0 0 #ffd76b) drop-shadow(0 2px 0 #ffd76b) drop-shadow(0 -2px 0 #ffd76b) drop-shadow(0 0 6px #ffb020)}
 .fxs{position:absolute;background-repeat:no-repeat;image-rendering:pixelated}
 .proj{position:absolute;left:0;top:0;background-repeat:no-repeat;image-rendering:pixelated}
 .dmg{position:absolute;font:700 26px var(--f);color:#fff;text-shadow:0 3px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000;transform:translate(-50%,-50%);animation:dmg 1.05s var(--ease) forwards;white-space:nowrap}
@@ -245,16 +250,17 @@ var TEAM = ["Bleu", "Rouge", "Neutre"];
 /* ---------- maps ----------
    . plaine · s route · f forêt · m montagne · h buissons · w eau · b pont
    K place forte · R caserne (bleu) — mirrored to k / r for red · X caserne neutre · V village · G mine d'or
+   N chantier naval (neutre, au bord de l'eau : recrute les navires) · E volière (neutre : recrute les volants)
    Only the top half is written; the bottom half is the same rows turned around, so both sides are equal. */
 var MAPS = {
   gue: {n: "Le Gué", d: "15 × 9 · une rivière, trois ponts", W: 15, H: 9,
-    top: ["mm.V.f.w.f..G.m", ".KRsss.b..f.V..", "..s.f.hw..X..f.", "V.s..f.w.h..f..", "f.ss.h.b.h.ss.f"],
+    top: ["mm.V.f.w.f..G.m", ".KRsss.b..f.V..", "..s.f.Nw..X..f.", "V.s..f.w.hE.f..", "f.ss.h.b.h.ss.f"],
     start: [["cmd", 2, 2], ["mil", 3, 2], ["mil", 1, 2]]},
   ile: {n: "Petite île", d: "11 × 7 · parties rapides", W: 11, H: 7,
-    top: ["m.V..w.f.G.", ".KR.sbs..V.", "..s.fw.X.f.", "fV.s.b.s.Vf"],
+    top: ["m.VE.w.f.G.", ".KR.sbs..V.", "..s.Nw.X.f.", "fV.s.b.s.Vf"],
     start: [["cmd", 2, 2], ["mil", 1, 2], ["mil", 3, 1]]},
   rivieres: {n: "Deux rivières", d: "17 × 11 · grande carte", W: 17, H: 11,
-    top: ["mm.V.w.f.h.w.f.Gm", ".KRssbs..V.w..V..", "..s.fw.f.X.w.f...", "V.s..w.h.m.b.s..f", "f.s.hw..f..w.h.V.", ".ss..b.h.h.b..ss."],
+    top: ["mm.V.w.f.h.w.f.Gm", ".KRssbs..V.w..V..", "..s.Nw.f.X.w.f...", "V.s..w.h.m.b.s..f", "f.s.hw..E..w.h.V.", ".ss..b.h.h.b..ss."],
     start: [["cmd", 2, 2], ["mil", 1, 2], ["mil", 3, 1]]}
 };
 var MAP_ORDER = ["gue", "ile", "rivieres"];
@@ -266,22 +272,25 @@ function buildMap(id){
 var W = 15, H = 9, MAP = [];
 /* terrain: defence in shields (−10 % damage each), movement cost per kind of walker */
 var TER = {
-  ".": {n: "Plaine", def: 1, cost: {foot: 1, agile: 1, roll: 1}},
-  "s": {n: "Route", def: 0, cost: {foot: 1, agile: 1, roll: 1}},
-  "f": {n: "Forêt", def: 2, cost: {foot: 2, agile: 1, roll: 2}},
-  "m": {n: "Montagne", def: 3, cost: {foot: 3, agile: 2, roll: 99}},
-  "h": {n: "Buissons", def: 1, cost: {foot: 1, agile: 1, roll: 1}, hide: 1},
-  "w": {n: "Eau", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
-  "b": {n: "Pont", def: 0, cost: {foot: 1, agile: 1, roll: 1}},
-  "V": {n: "Village", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 100, heal: 1},
-  "G": {n: "Mine d’or", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 200},
-  "R": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 100, heal: 1, make: 1, own: 0},
-  "r": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 100, heal: 1, make: 1, own: 1},
-  "X": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1}, prop: 1, inc: 100, heal: 1, make: 1},
-  "K": {n: "Place forte", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
-  "k": {n: "Place forte", def: 0, cost: {foot: 99, agile: 99, roll: 99}},
-  "Z": {n: "Ruines", def: 1, cost: {foot: 1, agile: 1, roll: 1}}
+  ".": {n: "Plaine", def: 1, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}},
+  "s": {n: "Route", def: 0, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}},
+  "f": {n: "Forêt", def: 2, cost: {foot: 2, agile: 1, roll: 2, horse: 3, air: 1, sea: 99}},
+  "m": {n: "Montagne", def: 3, cost: {foot: 3, agile: 2, roll: 99, horse: 99, air: 1, sea: 99}},
+  "h": {n: "Buissons", def: 1, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}, hide: 1},
+  "w": {n: "Eau", def: 0, cost: {foot: 99, agile: 99, roll: 99, horse: 99, air: 1, sea: 1}},
+  "b": {n: "Pont", def: 0, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 1}},
+  "V": {n: "Village", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}, prop: 1, inc: 100, heal: 1},
+  "G": {n: "Mine d’or", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}, prop: 1, inc: 200},
+  "R": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}, prop: 1, inc: 100, heal: 1, make: "land", own: 0},
+  "r": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}, prop: 1, inc: 100, heal: 1, make: "land", own: 1},
+  "X": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}, prop: 1, inc: 100, heal: 1, make: "land"},
+  "N": {n: "Chantier naval", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 1}, prop: 1, inc: 100, heal: 1, make: "sea"},
+  "E": {n: "Volière", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}, prop: 1, inc: 100, heal: 1, make: "air"},
+  "K": {n: "Place forte", def: 0, cost: {foot: 99, agile: 99, roll: 99, horse: 99, air: 99, sea: 99}},
+  "k": {n: "Place forte", def: 0, cost: {foot: 99, agile: 99, roll: 99, horse: 99, air: 99, sea: 99}},
+  "Z": {n: "Ruines", def: 1, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}}
 };
+var MAKES = {land: "Caserne", sea: "Chantier naval", air: "Volière"};
 function M(x, y){ return x < 0 || y < 0 || x >= W || y >= H ? null : MAP[y][x]; }
 function key(x, y){ return x + "," + y; }
 function ter(x, y){ var s = stAt(x, y); if (s && s.hp <= 0) return TER.Z; return TER[M(x, y)]; }
@@ -296,7 +305,13 @@ var KIND = {
   epe: {n: "Épéiste", sp: "war", cost: 250, mv: 3, cls: "foot", rng: [1, 1], cap: 1, role: "Solide, tient la ligne", crit: "collé à un autre épéiste"},
   arc: {n: "Archer", sp: "arch", cost: 450, mv: 4, cls: "foot", rng: [2, 3], role: "Tire à 2–3 cases", crit: "s’il n’a pas bougé ce tour"},
   art: {n: "Artificier", sp: "tnt", cost: 800, mv: 4, cls: "foot", rng: [2, 4], ind: 1, role: "Siège : tire ou bouge", crit: "à 4 cases, sa portée maximale"},
-  ton: {n: "Tonneau", sp: "barrel", cost: 300, mv: 6, cls: "roll", rng: null, blast: 1, role: "Explose autour de lui", crit: ""},
+  ton: {n: "Tonneau", sp: "barrel", cost: 250, mv: 6, cls: "roll", rng: null, blast: 1, role: "Kamikaze : rase tout autour", crit: ""},
+  cav: {n: "Cavalier", sp: "knight", cost: 550, mv: 6, cls: "horse", rng: [1, 1], role: "Charge, écrase l’infanterie", crit: "s’il a galopé 4 cases ou plus ce tour"},
+  bal: {n: "Baliste", sp: "ballista", cost: 750, mv: 4, cls: "roll", rng: [2, 5], ind: 1, role: "Siège : abat volants et navires", crit: "contre une unité volante"},
+  wyv: {n: "Vouivre", sp: "wyvern", cost: 600, mv: 7, cls: "air", fly: 1, rng: [1, 1], role: "Volant rapide, chasse les volants", crit: "contre une unité volante"},
+  dra: {n: "Dragon", sp: "dragon", cost: 1400, mv: 6, cls: "air", fly: 1, rng: [1, 1], role: "Vole, ravage le sol", crit: "si la cible est à découvert (1 bouclier ou moins)"},
+  gal: {n: "Galère", sp: "galley", cost: 600, mv: 6, cls: "sea", boat: 1, rng: [1, 1], role: "Navire rapide, harcèle les berges", crit: "si un autre navire allié touche la cible"},
+  nav: {n: "Vaisseau de guerre", sp: "warship", cost: 1200, mv: 5, cls: "sea", boat: 1, rng: [2, 3], role: "Canonne à 2–3 cases depuis l’eau", crit: "à 3 cases, sa portée maximale"},
   cmdE: {n: "Sire Edric", sp: "war", cmd: 1, cost: 0, mv: 4, cls: "foot", rng: [1, 1], cap: 1, role: "Commandant", groove: "rally"},
   cmdL: {n: "Dame Lyra", sp: "arch", cmd: 1, cost: 0, mv: 4, cls: "foot", rng: [1, 2], cap: 1, role: "Commandante", groove: "volley"},
   cmdG: {n: "Grok", sp: "torch", cmd: 1, cost: 0, mv: 5, cls: "agile", rng: [1, 1], cap: 1, role: "Commandant", groove: "frenzy"}
@@ -307,17 +322,27 @@ var GROOVE = {
   volley: {n: "Pluie de flèches", d: "Vise une case à 5 cases ou moins : −3 PV aux ennemis sur la croix de 5 cases."},
   frenzy: {n: "Frénésie", d: "Ses unités à 2 cases ou moins qui ont déjà joué peuvent rejouer ce tour."}
 };
-var ORDER = ["mil", "pil", "epe", "arc", "art", "ton"];
+var ORDER = ["mil", "pil", "epe", "arc", "cav", "ton", "art", "bal", "wyv", "dra", "gal", "nav"];
+function from(k){ return KIND[k].cls === "air" ? "air" : KIND[k].cls === "sea" ? "sea" : "land"; }
 function grp(k){ return KIND[k] && KIND[k].cmd ? "cmd" : k; }
+/* attacker → defender, in % at full health; 0 = can't hit it at all (foot soldiers can't reach flyers) */
 var DMG = {
-  mil: {mil: 55, pil: 45, epe: 30, arc: 60, art: 65, ton: 70, cmd: 10, st: 20},
-  pil: {mil: 60, pil: 50, epe: 25, arc: 70, art: 75, ton: 70, cmd: 12, st: 10},
-  epe: {mil: 65, pil: 75, epe: 50, arc: 65, art: 70, ton: 80, cmd: 18, st: 30},
-  arc: {mil: 60, pil: 55, epe: 40, arc: 55, art: 65, ton: 85, cmd: 12, st: 15},
-  art: {mil: 65, pil: 60, epe: 55, arc: 65, art: 60, ton: 85, cmd: 20, st: 80},
-  cmd: {mil: 75, pil: 75, epe: 60, arc: 75, art: 85, ton: 90, cmd: 30, st: 40}
+  /*      mil  pil  epe  arc  art  ton  cav  bal  wyv  dra  gal  nav  cmd  st */
+  mil: {mil: 55, pil: 45, epe: 30, arc: 60, art: 65, ton: 70, cav: 25, bal: 55, wyv: 0, dra: 0, gal: 10, nav: 5, cmd: 10, st: 20},
+  pil: {mil: 60, pil: 50, epe: 25, arc: 70, art: 75, ton: 70, cav: 30, bal: 65, wyv: 0, dra: 0, gal: 40, nav: 30, cmd: 12, st: 10},
+  epe: {mil: 65, pil: 75, epe: 50, arc: 65, art: 70, ton: 80, cav: 45, bal: 70, wyv: 0, dra: 0, gal: 15, nav: 10, cmd: 18, st: 30},
+  arc: {mil: 60, pil: 55, epe: 40, arc: 55, art: 65, ton: 85, cav: 50, bal: 55, wyv: 80, dra: 60, gal: 30, nav: 20, cmd: 12, st: 15},
+  art: {mil: 65, pil: 60, epe: 55, arc: 65, art: 60, ton: 85, cav: 55, bal: 60, wyv: 0, dra: 0, gal: 55, nav: 45, cmd: 20, st: 80},
+  cav: {mil: 80, pil: 75, epe: 55, arc: 85, art: 85, ton: 90, cav: 50, bal: 85, wyv: 0, dra: 0, gal: 10, nav: 5, cmd: 25, st: 25},
+  bal: {mil: 50, pil: 45, epe: 50, arc: 55, art: 60, ton: 85, cav: 55, bal: 60, wyv: 95, dra: 85, gal: 75, nav: 60, cmd: 15, st: 90},
+  wyv: {mil: 35, pil: 35, epe: 25, arc: 40, art: 45, ton: 60, cav: 30, bal: 45, wyv: 55, dra: 45, gal: 25, nav: 15, cmd: 12, st: 5},
+  dra: {mil: 85, pil: 80, epe: 70, arc: 75, art: 90, ton: 95, cav: 75, bal: 90, wyv: 65, dra: 50, gal: 70, nav: 60, cmd: 35, st: 50},
+  gal: {mil: 40, pil: 35, epe: 30, arc: 40, art: 45, ton: 60, cav: 35, bal: 45, wyv: 30, dra: 0, gal: 55, nav: 40, cmd: 15, st: 20},
+  nav: {mil: 70, pil: 65, epe: 60, arc: 70, art: 75, ton: 85, cav: 65, bal: 75, wyv: 30, dra: 0, gal: 85, nav: 55, cmd: 30, st: 60},
+  cmd: {mil: 75, pil: 75, epe: 60, arc: 75, art: 85, ton: 90, cav: 55, bal: 80, wyv: 15, dra: 15, gal: 20, nav: 10, cmd: 30, st: 40}
 };
-var BLAST = 50, BLAST_ST = 50, CRIT = 1.5, RANK_UP = .1, START_GOLD = 300;
+function baseDmg(a, d){ return (DMG[grp(a.k)] || {})[d.st ? "st" : grp(d.k)] || 0; }
+var BLAST = 60, BLAST_ALLY = 20, BLAST_ST = 40, CRIT = 1.5, RANK_UP = .1, START_GOLD = 300;
 
 /* sprite sheets (Tiny Swords): frame size, grid, where the feet are, and [row, frames] for each animation */
 var AN = {
@@ -326,7 +351,14 @@ var AN = {
   arch:  {fw: 192, cols: 8, rows: 7, foot: .70, head: .27, idle: [0, 6], run: [1, 6], atk: [4, 8]},
   torch: {fw: 192, cols: 7, rows: 5, foot: .69, head: .30, idle: [0, 7], run: [1, 6], atk: [2, 6]},
   tnt:   {fw: 192, cols: 7, rows: 3, foot: .70, head: .30, idle: [0, 6], run: [1, 6], atk: [2, 7]},
-  barrel:{fw: 128, cols: 6, rows: 6, foot: .79, head: .30, k: 1.3, idle: [1, 6], run: [3, 6], atk: [5, 3]}
+  barrel:{fw: 128, cols: 6, rows: 6, foot: .79, head: .30, k: 1.3, idle: [1, 6], run: [3, 6], atk: [5, 3]},
+  /* MiniWorld (16–32 px sheets, built by tools/mwprep.py): rows idle, run, attack, facing right */
+  knight:  {fw: 32, cols: 4, rows: 3, foot: .78, head: .05, k: 4.4, idle: [0, 4], run: [1, 4], atk: [2, 4]},
+  ballista:{fw: 20, cols: 4, rows: 3, foot: 1, head: 0, k: 4.8, idle: [0, 1], run: [1, 3], atk: [2, 4]},
+  wyvern:  {fw: 32, cols: 4, rows: 3, foot: .95, head: .22, k: 3.4, idle: [0, 4], run: [1, 4], atk: [2, 4]},
+  dragon:  {fw: 32, cols: 4, rows: 3, foot: .95, head: .22, k: 4.2, idle: [0, 4], run: [1, 4], atk: [2, 4]},
+  galley:  {fw: 32, cols: 3, rows: 3, foot: .96, head: .19, k: 3.1, idle: [0, 3], run: [1, 3], atk: [2, 3]},
+  warship: {fw: 32, cols: 4, rows: 3, foot: .94, head: .09, k: 3.5, idle: [0, 2], run: [1, 2], atk: [2, 4]}
 };
 var A = "esc/";
 function spOf(u){ return KIND[u.k].sp; }
@@ -336,7 +368,7 @@ function sheet(u){ return A + "u" + u.t + "/" + spOf(u) + ".png"; }
 var G = null;
 function newGame(mapId, mode, ai, cmds){
   var m = MAPS[mapId]; W = m.W; H = m.H; MAP = buildMap(mapId);
-  var g = {v: 3, map: mapId, mode: mode, ai: ai || null, cmds: cmds, turn: 0, day: 1, gold: [START_GOLD, START_GOLD], groove: [20, 20], uid: 0, units: [], props: {}, sts: [], used: {}, winner: null, why: ""};
+  var g = {v: 4, map: mapId, mode: mode, ai: ai || null, cmds: cmds, turn: 0, day: 1, gold: [START_GOLD, START_GOLD], groove: [20, 20], uid: 0, units: [], props: {}, sts: [], used: {}, winner: null, why: ""};
   G = g;
   for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
     var c = MAP[y][x];
@@ -402,6 +434,13 @@ function capBar(X, Y, pts){   /* how far a capture has gone */
   g.fillStyle = "#5a4432"; g.fillRect(X - w / 2, Y, w, 12);
   g.fillStyle = "#ffd76b"; g.fillRect(X - w / 2, Y, Math.round(w * f), 12);
 }
+/* buildings (MiniWorld): roofs in the owner's colour, wood when nobody holds them; drawn big, pixels kept square */
+var BLD = {V: ["house", 6], G: ["mine", 6], R: ["bar", 6.4], r: ["bar", 6.4], X: ["bar", 6.4], N: ["port", 6.2], E: ["aerie", 5]};
+function bld(img, cx, bottom, k){
+  if (!img || !img.width) return; var w = img.width * k, h = img.height * k;
+  g.fillStyle = "rgba(20,30,20,.28)"; g.beginPath(); g.ellipse(cx, bottom - 4, w * .5, 14, 0, 0, Math.PI * 2); g.fill();
+  g.drawImage(img, Math.round(cx - w / 2), Math.round(bottom - h), Math.round(w), Math.round(h));
+}
 function drawBoard(){
   if (!G) return;
   if (!cv) {
@@ -442,20 +481,15 @@ function drawBoard(){
       else if (r < .21 && c === ".") g.drawImage(IM.deco10, X + 20 + rnd(x, y, 58) * 44, Y + 30 + rnd(x, y, 59) * 40);
     }
     if (pr) {
-      var own = pr.owner;
-      if (pr.c === "V") g.drawImage(IM[own === 2 ? "house_n" : "house" + own], cxm - 64, Y + T - 178);
-      else if (pr.c === "G") { smooth(true); g.drawImage(IM[own === 2 ? "mine_off" : "mine_on"], cxm - 72, Y + T - 102, 144, 96); smooth(false); }
-      else g.drawImage(IM[own === 2 ? "tower_n" : "tower" + own], cxm - 64, Y + T - 242);
-      flag(X + T - 34, Y + (pr.c === "G" ? 4 : pr.c === "V" ? -30 : -96), own);
+      var bk = BLD[pr.c];
+      bld(IM["b/" + bk[0] + pr.owner], cxm, Y + T - 6, bk[1]);
       if (pr.by) capBar(cxm, Y + 4, pr.pts);
     }
-    if (s) {
-      smooth(true); g.drawImage(IM[s.hp > 0 ? "castle" + s.t : "castle_x"], cxm - 320 * .7 / 2, Y + T + 12 - 256 * .7, 320 * .7, 256 * .7); smooth(false);
-    }
+    if (s) bld(IM[s.hp > 0 ? "b/keep" + s.t : "b/keep_x"], cxm, Y + T + 4, 4.6);
   }
 }
 var READY = loadImages(["flat", "elev", "foam", "bridge", "tree", "wrock1", "wrock2", "wrock3", "wrock4", "deco01", "deco02", "deco03", "deco04", "deco05", "deco06", "deco08", "deco09", "deco10",
-  "castle0", "castle1", "castle_x", "tower0", "tower1", "tower_n", "house0", "house1", "house_n", "mine_on", "mine_off"]);
+  "b/keep0", "b/keep1", "b/keep_x"].concat(["house", "mine", "bar", "port", "aerie"].reduce(function(a, n){ return a.concat([n + "0", n + "1", n + "2"].map(function(x){ return "b/" + x; })); }, [])));
 var ticking = false;
 function drawTiles(){ READY.then(function(){ drawBoard(); if (ticking) return; ticking = true; setInterval(function(){ if (document.hidden) return; frame++; drawBoard(); }, 130); }); }
 
@@ -517,7 +551,7 @@ function refreshUnit(u){
   if (p && p.by === u.id) { cap.style.display = ""; cap.textContent = p.pts; } else cap.style.display = "none";
 }
 function makeEl(u){
-  var e = document.createElement("div"); e.className = "unit t" + u.t + (u.t === 1 ? " flip" : "");
+  var e = document.createElement("div"); e.className = "unit t" + u.t + (u.t === 1 ? " flip" : "") + (KIND[u.k].fly ? " air" : KIND[u.k].boat ? " sea" : "");
   e.innerHTML = '<div class="ring"></div><div class="lift"><div class="spr"></div>' + (KIND[u.k].cmd ? '<img class="crown" alt="" src="' + CROWN + '">' : '') + '</div><div class="rank"></div><div class="cap"></div><div class="hp"></div>';
   $("units").appendChild(e); EL[u.id] = e; anim(u, "idle"); place(u); refreshUnit(u); return e;
 }
@@ -525,7 +559,7 @@ function drawUnits(){ $("units").innerHTML = ""; EL = {}; G.units.forEach(functi
 function refreshAll(){ G.units.forEach(refreshUnit); hud(); }
 /* a still frame of a unit, for portraits and menus */
 function portrait(k, t, size){
-  var a = AN[KIND[k].sp], w = size * 2.1 * (a.k || 1);
+  var a = AN[KIND[k].sp], w = size * 2.1 * (a.k || 1) * a.fw / 192;
   return "background-image:url(" + A + "u" + t + "/" + KIND[k].sp + ".png);background-size:" + (a.cols * w) + "px " + (a.rows * w) + "px;background-position:" + (-(w - size) / 2) + "px " + (-(w * a.foot - size * .92)) + "px";
 }
 
@@ -553,7 +587,8 @@ function showTile(x, y){
   if (s) { sub = s.hp > 0 ? "PV " + hp10(s) + "/10 · subit moitié moins de dégâts" : "Détruite"; own = TEAM[s.t]; }
   else if (p) { own = p.owner === 2 ? "Neutre" : sideName(p.owner); sub = (TER[p.c].inc ? "+" + TER[p.c].inc + " or/jour" : "") + (TER[p.c].make ? " · recrute" : "") + (TER[p.c].heal ? " · soigne 2 PV" : "") + (p.by ? " · capture " + (20 - p.pts) + "/20" : ""); }
   else if (T0.hide) sub = "Cache les unités de l’adversaire";
-  else { var c = T0.cost; sub = "Coût : à pied " + (c.foot >= 99 ? "—" : c.foot) + " · pillard " + (c.agile >= 99 ? "—" : c.agile); }
+  else if (M(x, y) === "w") sub = "Navires et volants seulement";
+  else { var c = T0.cost; sub = "Coût : à pied " + (c.foot >= 99 ? "—" : c.foot) + " · pillard " + (c.agile >= 99 ? "—" : c.agile) + " · cheval " + (c.horse >= 99 ? "—" : c.horse); }
   $("tinfo").innerHTML = ""; $("tinfo").appendChild(mini);
   var d = document.createElement("div");
   d.innerHTML = '<div class="ttl">' + T0.n + (own ? ' <span class="sub">· ' + own + '</span>' : '') + '</div><div class="row">' + (s && s.hp > 0 ? "" : shields(T0.def)) + '</div><div class="sub">' + sub + '</div>';
@@ -562,7 +597,7 @@ function showTile(x, y){
 function critLine(u){
   var K = KIND[u.k];
   if (K.cmd) return '<b>Pouvoir</b> ' + GROOVE[K.groove].n + ' : ' + GROOVE[K.groove].d;
-  return K.crit ? '<b>Critique ×1,5</b> ' + K.crit + '.' : '<b>Explose</b> : 5 PV aux unités sur les 4 cases autour, alliés compris.';
+  return K.crit ? '<b>Critique ×1,5</b> ' + K.crit + '.' : '<b>Explose</b> sur les 8 cases autour : −6 PV aux ennemis, −4 PV aux places fortes, −2 PV seulement aux alliés.';
 }
 function showUnit(u){
   var K = KIND[u.k], n = hp10(u);
@@ -595,8 +630,8 @@ function pathTo(node){ var p = []; while (node) { p.unshift([node.x, node.y]); n
 function targetsFrom(u, x, y){
   var R = KIND[u.k].rng; if (!R) return [];
   var inR = function(o){ var d = dist(x, y, o.x, o.y); return d >= R[0] && d <= R[1]; };
-  return G.units.filter(function(o){ return alive(o) && o.t !== u.t && seenBy(o, u.t) && inR(o); })
-    .concat(G.sts.filter(function(s){ return s.hp > 0 && s.t !== u.t && inR(s); }));
+  return G.units.filter(function(o){ return alive(o) && o.t !== u.t && seenBy(o, u.t) && inR(o) && baseDmg(u, o) > 0; })
+    .concat(G.sts.filter(function(s){ return s.hp > 0 && s.t !== u.t && inR(s) && baseDmg(u, s) > 0; }));
 }
 function canCapture(u, x, y){ var p = propAt(x, y); return !!(KIND[u.k].cap && p && p.owner !== u.t); }
 
@@ -608,19 +643,24 @@ function critOf(a, d, moved){
   if (k === "epe") return near(function(o){ return o.t === a.t && o.k === "epe"; }, a.x, a.y);
   if (k === "arc") return !moved;
   if (k === "art") return dist(a.x, a.y, d.x, d.y) === 4;
+  if (k === "cav") return (a.mvd || 0) >= 4;
+  if (k === "bal" || k === "wyv") return !d.st && !!KIND[d.k].fly;
+  if (k === "dra") return !d.st && !KIND[d.k].fly && ter(d.x, d.y).def <= 1;
+  if (k === "gal") return near(function(o){ return o.t === a.t && KIND[o.k].boat; }, d.x, d.y);
+  if (k === "nav") return dist(a.x, a.y, d.x, d.y) === 3;
   return false;
 }
 function dmgOf(a, d, luck, crit){
-  var base = (DMG[grp(a.k)] || {})[d.st ? "st" : grp(d.k)] || 0; if (!base) return 0;
+  var base = baseDmg(a, d); if (!base) return 0;
   var mult = (crit ? CRIT : 1) * (1 + RANK_UP * (a.rank || 0));
-  var def = d.st ? 0 : ter(d.x, d.y).def;
+  var def = d.st || KIND[d.k].fly ? 0 : ter(d.x, d.y).def;
   var v = (base * mult + luck) * (a.hp / 100) * (1 - .1 * def);
   if (d.st) v *= .5;
   return Math.max(0, Math.floor(v));
 }
 function canCounter(d, a){
   if (d.st || !alive(d)) return false;
-  var R = KIND[d.k].rng; if (!R || KIND[d.k].ind) return false;
+  var R = KIND[d.k].rng; if (!R || KIND[d.k].ind || !baseDmg(d, a)) return false;
   var dd = dist(a.x, a.y, d.x, d.y); return dd >= R[0] && dd <= R[1];
 }
 function forecast(a, d, moved){
@@ -646,23 +686,24 @@ function shake(){ var b = $("board"); b.classList.remove("shake"); void b.offset
 function toast(txt){ var b = $("toast"); b.textContent = txt; b.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function(){ b.hidden = true; }, 2600); }
 function projectile(from, to, kind){
   var s = Array.isArray(from) ? from : center(from), t = center(to), p = document.createElement("div"); p.className = "proj";
-  var arc = kind === "tnt" ? 80 : 34, sz = 32;
+  var arc = kind === "tnt" ? 80 : kind === "ball" ? 60 : kind === "bolt" ? 14 : 34, sz = kind === "ball" ? 14 : kind === "bolt" ? 40 : 32;
   p.style.width = sz + "px"; p.style.height = sz + "px"; p.style.margin = (-sz / 2) + "px";
-  p.style.backgroundImage = "url(" + A + (kind === "tnt" ? "dynamite.png" : "arrow.png") + ")";
-  p.style.backgroundSize = kind === "tnt" ? (6 * sz) + "px " + sz + "px" : sz + "px " + (sz * 2) + "px";
+  if (kind === "ball") { p.style.borderRadius = "50%"; p.style.background = "radial-gradient(circle at 35% 35%,#777,#1a1a1a 60%)"; p.style.boxShadow = "0 0 0 2px #000"; }
+  else { p.style.backgroundImage = "url(" + A + (kind === "tnt" ? "dynamite.png" : "arrow.png") + ")";
+  p.style.backgroundSize = kind === "tnt" ? (6 * sz) + "px " + sz + "px" : sz + "px " + (sz * 2) + "px"; }
   if (kind === "tnt") { p.style.setProperty("--ex", -(6 * sz) + "px"); p.style.setProperty("--ey", "0px"); p.style.animation = "spr 300ms steps(6) infinite"; }
   $("fx").appendChild(p);
   var kf = [], N = 16; for (var i = 0; i <= N; i++) {
     var k = i / N, x = s[0] + (t[0] - s[0]) * k, y = s[1] + (t[1] - s[1]) * k - Math.sin(k * Math.PI) * arc;
     var k2 = Math.min(1, k + .06), x2 = s[0] + (t[0] - s[0]) * k2, y2 = s[1] + (t[1] - s[1]) * k2 - Math.sin(k2 * Math.PI) * arc;
-    kf.push({transform: "translate(" + x + "px," + y + "px)" + (kind === "tnt" ? "" : " rotate(" + Math.atan2(y2 - y, x2 - x) * 180 / Math.PI + "deg)")});
+    kf.push({transform: "translate(" + x + "px," + y + "px)" + (kind === "tnt" || kind === "ball" ? "" : " rotate(" + Math.atan2(y2 - y, x2 - x) * 180 / Math.PI + "deg)")});
   }
-  return p.animate(kf, {duration: kind === "tnt" ? 520 : 300, easing: "linear"}).finished.then(function(){ p.remove(); });
+  return p.animate(kf, {duration: kind === "tnt" ? 520 : kind === "ball" ? 420 : 300, easing: "linear"}).finished.then(function(){ p.remove(); });
 }
-function cursorTo(x, y){ var c = $("cursor"); c.hidden = false; c.style.left = x * S + "px"; c.style.top = y * S + "px"; }
+function cursorTo(x, y){ var c = $("cursor"); c.hidden = false; c.style.transform = "translate(" + x * S + "px," + y * S + "px)"; }
 function walk(u, path){
   var e = EL[u.id], i = 1; if (!e || path.length < 2) return Promise.resolve();
-  anim(u, "run");
+  anim(u, "run"); if (KIND[u.k].fly) sfx("woosh1", .4, .7); else if (KIND[u.k].boat) sfx("woosh2", .35, .6);
   return new Promise(function(res){
     (function step(){
       if (i >= path.length) { res(); return; }
@@ -670,7 +711,7 @@ function walk(u, path){
       if (b[0] !== a[0]) face(u, b[0] < a[0]);
       e.style.zIndex = 10 + Math.max(a[1], b[1]) * 2 + 1;
       e.animate([{transform: "translate(" + a[0] * S + "px," + a[1] * S + "px)"}, {transform: "translate(" + b[0] * S + "px," + b[1] * S + "px)"}], {duration: 150, easing: "linear", fill: "forwards"});
-      if (u.t === viewer() || seenBy({t: u.t, x: b[0], y: b[1]}, viewer())) sfx(M(b[0], b[1]) === "b" ? "plank" : "step" + (i % 4), M(b[0], b[1]) === "b" ? .18 : .3, u.k === "ton" ? 1.4 : 1.1);
+      if ((u.t === viewer() || seenBy({t: u.t, x: b[0], y: b[1]}, viewer())) && !KIND[u.k].fly && !KIND[u.k].boat) sfx(M(b[0], b[1]) === "b" ? "plank" : "step" + (i % 4), M(b[0], b[1]) === "b" ? .18 : .3, u.k === "ton" ? 1.4 : 1.1);
       i++; setTimeout(step, 150);
     })();
   }).then(function(){ e.getAnimations().forEach(function(an){ an.cancel(); }); place(u); anim(u, "idle"); });
@@ -682,7 +723,7 @@ function moveUnit(u, path){
   var p2 = path.slice(0, cut), dest = p2[p2.length - 1];
   return walk(u, p2).then(function(){
     if (u.x !== dest[0] || u.y !== dest[1]) resetCapture(u);
-    u.x = dest[0]; u.y = dest[1]; place(u); refreshAll();
+    u.mvd = p2.length - 1; u.x = dest[0]; u.y = dest[1]; place(u); refreshAll();
     if (!foe) return {ambush: false};
     floatText(foe, "Embuscade !", "cap"); sfx("clang", .8); hurt(u); shake(); refreshAll();
     return wait(500).then(function(){ return {ambush: true}; });
@@ -696,12 +737,17 @@ function strike(a, d, crit){
   var act = anim(a, "atk", true), go;
   if (sp === "arch") { sfx("draw", .5); go = wait(AN.arch.atk[1] * FMS * .55).then(function(){ sfx("bow", .8); return projectile(a, d, "arrow"); }).then(function(){ sfx(d.st ? "wood" : "arrowhit", .8); }); }
   else if (sp === "tnt") { sfx("latch", .5); go = wait(AN.tnt.atk[1] * FMS * .5).then(function(){ sfx("woosh2", .6, .8); return projectile(a, d, "tnt"); }).then(function(){ boom(d); sfx("boom1", .8); }); }
+  else if (sp === "ballista") { sfx("latch", .6); go = wait(220).then(function(){ sfx("bow", .9, .6); return projectile(a, d, "bolt"); }).then(function(){ sfx(d.st ? "wood" : "arrowhit", .9, .8); }); }
+  else if (sp === "warship") { go = wait(200).then(function(){ sfx("boom1", .6, 1.4); return projectile(a, d, "ball"); }).then(function(){ boom(d); sfx("boom2", .7); }); }
   else {
     var lift = EL[a.id].querySelector(".lift"), dx = (d.x - a.x) * S * .3, dy = (d.y - a.y) * S * .3;
     lift.animate([{transform: "none"}, {transform: "translate(" + dx + "px," + dy + "px)", offset: .45}, {transform: "none"}], {duration: 400, easing: "ease-in-out"});
     sfx(sp === "pawn" ? "woosh2" : "woosh1", .5);
     go = wait(320).then(function(){
-      if (sp === "torch") { burn(d); sfx("fire", .6); sfx("punch", .6); }
+      if (sp === "torch" || sp === "dragon") { burn(d); sfx("fire", .6); sfx("punch", .6); }
+      else if (sp === "wyvern") sfx("slice", .7);
+      else if (sp === "galley") { sfx("wood", .8); sfx("plank", .6); }
+      else if (sp === "knight") sfx(Math.random() < .5 ? "sword2" : "sword3", .9);
       else if (d.st) sfx(sp === "war" ? "clang" : "plank", .8);
       else if (sp === "war") sfx(Math.random() < .5 ? "sword1" : "sword3", .9);
       else sfx("punch2", .8);
@@ -745,14 +791,17 @@ function attack(a, d, moved){
     if (canCounter(d, a)) return wait(120).then(function(){ return strike(d, a, critOf(d, a, true)); }).then(function(){ if (a.hp <= 0) { var rk = scoreKill(d, a); return kill(a, d.t).then(function(){ if (rk) rankUp(d); }); } });
   });
 }
+function ring8(x, y){ var out = []; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if ((dx || dy) && M(x + dx, y + dy)) out.push([x + dx, y + dy]); return out; }
+function near8(a, x, y){ return Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) === 1; }
+function blastOn(o, t){ return o.st ? BLAST_ST : o.t === t ? BLAST_ALLY : BLAST; }
 function explode(u){
-  var hitU = G.units.filter(function(o){ return alive(o) && o !== u && dist(o.x, o.y, u.x, u.y) === 1; });
-  var hitS = G.sts.filter(function(s){ return s.hp > 0 && s.t !== u.t && dist(s.x, s.y, u.x, u.y) === 1; });
+  var hitU = G.units.filter(function(o){ return alive(o) && o !== u && near8(o, u.x, u.y); });
+  var hitS = G.sts.filter(function(s){ return s.hp > 0 && s.t !== u.t && near8(s, u.x, u.y); });
   sfx("latch", .7); sfxLater(150, "fire", .5, 1.3);
   return anim(u, "atk", true).then(function(){
     boom(u, true); shake(); sfx("boom2", 1); sfx("boombig", .7); u.hp = 0; var e = EL[u.id]; if (e) { e.remove(); delete EL[u.id]; }
-    hitU.forEach(function(o){ var dm = Math.min(o.hp, BLAST); o.hp -= dm; hurt(o); floatText(o, "−" + dm + " %"); refreshUnit(o); boom(o); });
-    hitS.forEach(function(s){ var dm = Math.min(s.hp, BLAST_ST); s.hp -= dm; floatText(s, "−" + dm + " %"); boom(s); });
+    hitU.forEach(function(o){ var dm = Math.min(o.hp, blastOn(o, u.t)); o.hp -= dm; hurt(o); floatText(o, "−" + dm + " %"); refreshUnit(o); boom(o); });
+    hitS.forEach(function(s){ var dm = Math.min(s.hp, blastOn(s, u.t)); s.hp -= dm; floatText(s, "−" + dm + " %"); boom(s); });
     return wait(500);
   }).then(function(){
     var p = Promise.resolve();
@@ -816,7 +865,7 @@ function recruit(k, t, x, y){
 function recruitMenu(p){
   closeMenu(); clearMarks(); mark(p.x, p.y, "spawn");
   var t = G.turn, m = document.createElement("div"); m.className = "rmenu wood";
-  m.innerHTML = '<h4><span class="rib t' + t + '">Recruter</span></h4>' + ORDER.map(function(k){ var K = KIND[k], ok = G.gold[t] >= K.cost;
+  m.innerHTML = '<h4><span class="rib t' + t + '">' + TER[p.c].n + '</span></h4>' + ORDER.filter(function(k){ return from(k) === TER[p.c].make; }).map(function(k){ var K = KIND[k], ok = G.gold[t] >= K.cost;
     return '<button class="r" type="button" data-k="' + k + '"' + (ok ? '' : ' disabled') + '><span class="ico" style="' + portrait(k, t, 44) + '"></span><span><b>' + K.n + '</b><small>' + K.role + '</small></span><span class="pr"><i class="coin"></i> ' + K.cost + '</span></button>'; }).join("");
   var left = p.x * S + S + 6, top = p.y * S - 40; if (p.x > W - 6) left = p.x * S - 310;
   m.style.left = left + "px"; m.style.top = Math.max(-40, Math.min(top, H * S - 330)) + "px";
@@ -856,7 +905,7 @@ function openMenu(u){
   if (tg.length) items.push(["atk", "Attaquer", tg.length > 1 ? tg.length + " cibles" : ""]);
   if (canCapture(u, u.x, u.y)) { var p = propAt(u.x, u.y), left = p.by === u.id ? p.pts : 20; items.push(["cap", "Capturer", Math.max(0, left - hp10(u)) + " restants"]); }
   if (KIND[u.k].cmd && G.groove[u.t] >= 100) items.push(["groove", GROOVE[KIND[u.k].groove].n, "pouvoir"]);
-  if (KIND[u.k].blast) items.push(["boom", "Exploser", "alliés aussi"]);
+  if (KIND[u.k].blast) items.push(["boom", "Exploser", "8 cases"]);
   items.push(["wait", "Attendre", ""]);
   items.push(["undo", "Annuler", ""]);
   var m = document.createElement("div"); m.className = "menu";
@@ -864,7 +913,7 @@ function openMenu(u){
   var lft = u.x * S + S + 6, top = u.y * S - 10; if (u.x > W - 4) lft = u.x * S - 196;
   m.style.left = lft + "px"; m.style.top = Math.max(0, Math.min(top, H * S - items.length * 34)) + "px";
   $("board").appendChild(m); phase = "menu";
-  if (KIND[u.k].blast) m.querySelector('[data-a="boom"]').addEventListener("mouseenter", function(){ [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d){ if (M(u.x + d[0], u.y + d[1])) mark(u.x + d[0], u.y + d[1], "zone"); }); });
+  if (KIND[u.k].blast) m.querySelector('[data-a="boom"]').addEventListener("mouseenter", function(){ ring8(u.x, u.y).forEach(function(p){ mark(p[0], p[1], "zone"); }); });
   m.addEventListener("click", function(ev){
     var b = ev.target.closest("button"); if (!b) return; ev.stopPropagation();
     var a = b.dataset.a; closeMenu(); clearMarks(); sfx(a === "undo" ? "back" : "click", .55);
@@ -903,7 +952,7 @@ function banner(title, sub, t, ms){
 /* start of a side's turn: gold, healing on its buildings and for its commander, a little Groove */
 function startTurn(replaying){
   var t = G.turn, inc = income(t); G.gold[t] += inc; G.used = {};
-  G.units.forEach(function(u){ if (u.t === t) u.done = false; });
+  G.units.forEach(function(u){ u.mvd = 0; if (u.t === t) u.done = false; });
   G.groove[t] = Math.min(100, G.groove[t] + 8);
   banner("Jour " + G.day, sideName(t) + " · " + cmdName(t) + " · +" + inc + " or", t); sfx("turn", .7); sfxLater(450, "coins2", .7);
   drawUnits(); refreshAll(); $("cursor").hidden = true;
@@ -964,6 +1013,15 @@ function aiGoals(t, role){
   }
   return out;
 }
+/* ships want a spot on the water from where they can hit something */
+function seaGoals(u){
+  var R = KIND[u.k].rng, out = [], tg = G.units.filter(function(o){ return alive(o) && o.t === 1 - u.t && seenBy(o, u.t) && baseDmg(u, o) > 0; }).concat(G.sts.filter(function(s){ return s.hp > 0 && s.t === 1 - u.t; }));
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    if (ter(x, y).cost.sea >= 99) continue;
+    if (tg.some(function(o){ var d = dist(o.x, o.y, x, y); return d >= R[0] && d <= R[1]; })) out.push([x, y]);
+  }
+  return out;
+}
 function aiThreat(u, x, y){
   var v = Object.assign({}, u, {x: x, y: y}), th = 0;
   G.units.forEach(function(e){
@@ -978,7 +1036,7 @@ function aiPos(u, n, fl, easy){
   var K = KIND[u.k], s = ter(n.x, n.y).def * (u.hp < 100 ? 60 : 25);
   var d = fl[key(n.x, n.y)]; s -= (d == null ? 30 : d) * (K.cmd ? 60 : 110);
   if (u.hp <= 50) { var p = propAt(n.x, n.y); if (p && p.owner === u.t && TER[p.c].heal) s += 900; }
-  if (u.k === "art" || u.k === "arc") G.units.forEach(function(e){ if (alive(e) && e.t === 1 - u.t && seenBy(e, u.t) && dist(e.x, e.y, n.x, n.y) === 1) s -= u.k === "art" ? 900 : 500; });
+  if (u.k === "art" || u.k === "arc" || u.k === "bal" || u.k === "nav") G.units.forEach(function(e){ if (alive(e) && e.t === 1 - u.t && seenBy(e, u.t) && dist(e.x, e.y, n.x, n.y) === 1) s -= u.k === "arc" ? 500 : 900; });
   if (u.k === "mil") { var c = cmdOf(u.t); if (c && dist(c.x, c.y, n.x, n.y) === 1) s += 120; }
   if (u.k === "epe") G.units.forEach(function(o){ if (o !== u && alive(o) && o.t === u.t && o.k === "epe" && dist(o.x, o.y, n.x, n.y) === 1) s += 150; });
   var p2 = propAt(n.x, n.y); if (p2 && TER[p2.c].make && p2.owner === u.t && !K.cmd) s -= 400;   /* don't sit on your own barracks */
@@ -997,10 +1055,11 @@ function aiAct(u, easy){
   }
   if (K.cmd) { var foes = G.units.filter(function(o){ return alive(o) && o.t === 1 - t; }); role = foes.some(function(o){ var c = G.sts.filter(function(s){ return s.t === t; })[0]; return c && dist(o.x, o.y, c.x, c.y) <= 5; }) ? "fight" : role === "cap" ? "cap" : "home"; }
   var goals = aiGoals(t, role); if (!goals.length) goals = aiGoals(t, "fight");
+  if (K.cls === "sea") goals = seaGoals(u);
   var fl = field(goals, K.cls);
   function consider(o){ if (!best || o.score > best.score) best = o; }
   Object.keys(R0).forEach(function(k){
-    var n = R0[k], moved = n.x !== u.x || n.y !== u.y, v = Object.assign({}, u, {x: n.x, y: n.y}), base = aiPos(u, n, fl, easy);
+    var n = R0[k], moved = n.x !== u.x || n.y !== u.y, v = Object.assign({}, u, {x: n.x, y: n.y, mvd: pathTo(n).length - 1}), base = aiPos(u, n, fl, easy);
     consider({type: "wait", n: n, score: base});
     if (!(K.ind && moved)) targetsFrom(v, n.x, n.y).forEach(function(d){
       var crit = critOf(v, d, moved), dm = Math.min(d.hp, dmgOf(v, d, 2, crit)), killIt = dm >= d.hp;
@@ -1016,8 +1075,8 @@ function aiAct(u, easy){
     }
     if (K.blast) {
       var sc = -valueOf(u);
-      G.units.forEach(function(o){ if (!alive(o) || o === u || dist(o.x, o.y, n.x, n.y) !== 1) return; var dm2 = Math.min(o.hp, BLAST), vv = valueOf(o) * dm2 / 100 + (dm2 >= o.hp ? valueOf(o) * .6 : 0) + (dm2 >= o.hp && KIND[o.k].cmd ? 50000 : 0); sc += o.t === t ? -vv * 1.3 : vv; });
-      G.sts.forEach(function(s){ if (s.hp > 0 && s.t === 1 - t && dist(s.x, s.y, n.x, n.y) === 1) sc += valueOf(s) * Math.min(s.hp, BLAST_ST) / 100; });
+      G.units.forEach(function(o){ if (!alive(o) || o === u || !near8(o, n.x, n.y)) return; var dm2 = Math.min(o.hp, blastOn(o, t)), vv = valueOf(o) * dm2 / 100 + (dm2 >= o.hp ? valueOf(o) * .6 : 0) + (dm2 >= o.hp && KIND[o.k].cmd ? 50000 : 0); sc += o.t === t ? -vv * 1.3 : vv; });
+      G.sts.forEach(function(s){ if (s.hp > 0 && s.t === 1 - t && near8(s, n.x, n.y)) sc += valueOf(s) * Math.min(s.hp, BLAST_ST) / 100; });
       if (sc > 0) consider({type: "boom", n: n, score: base + sc});
     }
   });
@@ -1049,22 +1108,27 @@ function aiGroove(t, easy, phase0){
   }
   return Promise.resolve(false);
 }
-function aiPick(t, gold, easy){
-  var can = ORDER.filter(function(k){ return KIND[k].cost <= gold; }); if (!can.length) return null;
-  if (easy) return can[Math.floor(Math.random() * can.length)];
+function aiPick(t, gold, easy, make){
+  var can = ORDER.filter(function(k){ return KIND[k].cost <= gold && from(k) === make; }); if (!can.length) return null;
   var mine = G.units.filter(function(u){ return alive(u) && u.t === t; }), foes = G.units.filter(function(u){ return alive(u) && u.t === 1 - t; });
   var cnt = function(list, k){ return list.filter(function(u){ return u.k === k; }).length; };
-  var props = Object.keys(G.props).filter(function(k){ return G.props[k].owner !== t; }).length;
-  if (cnt(mine, "mil") < Math.min(3, Math.ceil(props / 3)) && can.indexOf("mil") >= 0) return "mil";
-  var w = {epe: 3 + cnt(foes, "pil"), arc: 2 + cnt(foes, "epe") * .6, pil: 1.5 + cnt(foes, "arc") + cnt(foes, "art"), art: gold >= 1000 ? 1.6 : .3, ton: .4 + (foes.length > 5 ? .6 : 0), mil: .6};
-  var bestK = null, bw = -1; can.forEach(function(k){ var x = (w[k] || .1) * (.8 + Math.random() * .4) - cnt(mine, k) * .3; if (x > bw) { bw = x; bestK = k; } });
+  var kinds = function(list, f){ return list.filter(function(u){ return from(u.k) === f; }).length; };
+  if (make !== "land" && kinds(mine, make) >= 3) return null;
+  if (easy) return can[Math.floor(Math.random() * can.length)];
+  var props = Object.keys(G.props).filter(function(k){ return G.props[k].owner !== t; }).length, air = kinds(foes, "air"), sea = kinds(foes, "sea");
+  if (make === "land" && cnt(mine, "mil") < Math.min(3, Math.ceil(props / 3)) && can.indexOf("mil") >= 0) return "mil";
+  var w = {epe: 3 + cnt(foes, "pil") + cnt(foes, "cav") * .6, arc: 2 + cnt(foes, "epe") * .6 + air * 1.2, pil: 1.5 + cnt(foes, "arc") + cnt(foes, "art"), art: gold >= 1000 ? 1.6 : .3,
+    ton: .6 + (foes.length > 4 ? .7 : 0), mil: .6, cav: 1.6 + cnt(foes, "arc") * .5 + cnt(foes, "art") * .5, bal: .3 + (air + sea) * 1.3,
+    wyv: .8 + air * 1.5, dra: gold >= 1400 ? 2.2 : 0, gal: 1 + sea * .8, nav: gold >= 1200 ? 1.8 : .2};
+  var rich = Math.max(0, gold - 1000) / 1000;   /* gold piling up: buy the big pieces */
+  var bestK = null, bw = -1; can.forEach(function(k){ var x = (w[k] || .1) * (.8 + Math.random() * .4) - cnt(mine, k) * .3 + rich * KIND[k].cost / 700; if (x > bw) { bw = x; bestK = k; } });
   return bestK;
 }
 function aiRecruit(t, easy){
   var p = Promise.resolve();
   Object.keys(G.props).forEach(function(k){ var pr = G.props[k]; p = p.then(function(){
     if (G.winner != null || !canRecruitAt(pr, t)) return;
-    var k2 = aiPick(t, G.gold[t], easy); if (!k2) return;
+    var k2 = aiPick(t, G.gold[t], easy, TER[pr.c].make); if (!k2) return;
     cursorTo(pr.x, pr.y); recruit(k2, t, pr.x, pr.y); return wait(260);
   }); });
   return p;
@@ -1075,7 +1139,7 @@ function aiPlay(){
   var t = G.turn, easy = G.ai === "easy"; busy = true; hud(); $("aibar").hidden = false;
   /* the stronger it is, the less it fears losses: an army sitting at the edge of danger never wins */
   var ratio = armyValue(t) / Math.max(1, armyValue(1 - t)); AGGR = ratio > 1.6 ? .15 : ratio > 1.15 ? .35 : .7;
-  var order = {art: 0, arc: 1, epe: 2, pil: 3, mil: 4, ton: 5};
+  var order = {art: 0, bal: 0, nav: 1, arc: 1, dra: 2, wyv: 2, gal: 2, cav: 2, epe: 2, pil: 3, mil: 4, ton: 5};
   var run = function(){
     var list = G.units.filter(function(u){ return alive(u) && u.t === t && !u.done && !KIND[u.k].cmd; }).sort(function(a, b){ return order[a.k] - order[b.k]; });
     var q = Promise.resolve();
@@ -1091,9 +1155,9 @@ function aiPlay(){
 }
 
 /* ---------- saving (local and computer games) ---------- */
-function save(){ if (!G || G.mode === "online") return; try { localStorage.setItem("esc.save3", JSON.stringify(G)); } catch (e) {} }
-function clearSave(){ try { localStorage.removeItem("esc.save3"); } catch (e) {} }
-function savedGame(){ try { var s = JSON.parse(localStorage.getItem("esc.save3") || "null"); return s && s.v === 3 && s.winner == null ? s : null; } catch (e) { return null; } }
+function save(){ if (!G || G.mode === "online") return; try { localStorage.setItem("esc.save4", JSON.stringify(G)); } catch (e) {} }
+function clearSave(){ try { localStorage.removeItem("esc.save4"); } catch (e) {} }
+function savedGame(){ try { var s = JSON.parse(localStorage.getItem("esc.save4") || "null"); return s && s.v === 4 && s.winner == null ? s : null; } catch (e) { return null; } }
 
 /* ---------- online (see the network section below) ---------- */
 var netPush = function(){}, netWaiting = function(){}, RNG_LOG = null, RNG_PLAY = null, pendingMove = null;
@@ -1118,7 +1182,7 @@ $("hit").addEventListener("click", function(ev){
     if (o && o.t === t && !o.done) { select(o); return; }
     deselect();
     var p = propAt(x, y); if (canRecruitAt(p, t)) { recruitMenu(p); return; }
-    if (p && p.owner === t && TER[p.c].make && G.used[key(x, y)]) { toast("Cette caserne a déjà recruté aujourd’hui"); sfx("error", .5); }
+    if (p && p.owner === t && TER[p.c].make && G.used[key(x, y)]) { toast("Ce bâtiment a déjà recruté aujourd’hui"); sfx("error", .5); }
     if (o) showUnit(o); else { var s = stAt(x, y); if (s) showStruct(s); }
     return;
   }
@@ -1145,10 +1209,13 @@ function cancel(){
 }
 var fcEl = null;
 function hideFc(){ if (fcEl) { fcEl.remove(); fcEl = null; } }
-$("hit").addEventListener("mousemove", function(ev){
+/* the cursor jumps to the tile under the pointer at once; the rest only runs when the tile changes */
+var hoverKey = null;
+$("hit").addEventListener("pointermove", function(ev){
   if (!G) return;
   var c = cell(ev); if (!c) return;
   if (phase !== "menu" && phase !== "recruit") cursorTo(c[0], c[1]);
+  var hk = key(c[0], c[1]) + phase; if (hk === hoverKey) return; hoverKey = hk;
   if (lastTile !== key(c[0], c[1])) { lastTile = key(c[0], c[1]); showTile(c[0], c[1]); }
   var o = objAt(c[0], c[1]);
   if (phase === "idle" || phase === "move") { if (o && !o.st) showUnit(o); else if (o && o.st) showStruct(o); else if (phase === "move" && sel) showUnit(sel); }
@@ -1161,7 +1228,7 @@ $("hit").addEventListener("mousemove", function(ev){
     fcEl.style.left = (o.x * S + S / 2) + "px"; fcEl.style.top = (o.y * S - 6) + "px"; $("board").appendChild(fcEl);
   }
 });
-$("hit").addEventListener("mouseleave", function(){ if (phase !== "menu") $("cursor").hidden = true; });
+$("hit").addEventListener("pointerleave", function(){ hoverKey = null; if (phase !== "menu") $("cursor").hidden = true; });
 $("endturn").onclick = function(){ if (G && human(G.turn) && !busy) { sfx("confirm", .5); endTurn(); } };
 $("mute").onclick = function(){ audioOn(); setMute(!muted); if (!muted) sfx("click", .6); };
 $("bmenu").onclick = function(){ sfx("click", .5); openLauncher(true); };
@@ -1173,13 +1240,15 @@ setMute(muted);
 function openCodex(){
   $("codexbody").innerHTML =
     '<p><b>Victoire.</b> Détruis la place forte adverse ou abats son commandant. Perds les tiens et c’est fini.</p>'
-    + '<p><b>Or.</b> Chaque jour : 100 pour ta place forte, 100 par village et par caserne, 200 par mine d’or.</p>'
-    + '<p><b>Recruter.</b> Clique une caserne à toi, libre : une unité par caserne et par jour. Elle apparaît dessus et joue au tour suivant.</p>'
+    + '<p><b>Or.</b> Chaque jour : 100 pour ta place forte, 100 par village, caserne, chantier naval et volière, 200 par mine d’or.</p>'
+    + '<p><b>Recruter.</b> Clique un bâtiment de recrutement à toi, libre : une unité par bâtiment et par jour, elle joue au tour suivant. La <b>caserne</b> forme les troupes à pied, les cavaliers et les engins de siège ; le <b>chantier naval</b>, au bord de l’eau, les navires ; la <b>volière</b>, les volants. Les deux derniers sont neutres au départ : capture-les.</p>'
+    + '<p><b>Volants et navires.</b> Les volants passent partout (eau, montagnes) mais n’ont jamais de bouclier, et seuls l’archer, la baliste et les autres volants les touchent vraiment. Les navires ne quittent pas l’eau, passent sous les ponts et frappent les berges.</p>'
+    + '<p><b>Tonneau.</b> Il fonce et explose sur les 8 cases autour : −6 PV aux ennemis, −4 PV aux places fortes, seulement −2 PV aux alliés.</p>'
     + '<p><b>Capturer.</b> Milicien, épéiste et commandant. Reste sur le bâtiment : chaque tour retire tes PV en points, à 0 sur 20 il est à toi. Si tu pars ou meurs, ça repart de 20.</p>'
     + '<p><b>Combat.</b> Les dégâts dépendent du duel, des PV de l’attaquant (un blessé tape moins fort) et de la case du défenseur : −10 % par bouclier. Le défenseur riposte s’il survit et peut atteindre l’attaquant (pas l’artificier).</p>'
     + '<p><b>Critiques ×1,5.</b> Chaque troupe a sa condition, indiquée dans sa fiche. La prévision affiche CRITIQUE quand elle est remplie.</p>'
     + '<p><b>Commandant.</b> Puissant, il regagne 5 % par jour. Sa jauge de pouvoir monte chaque jour et quand il se bat. Pleine : choisis le pouvoir dans son menu.</p>'
-    + '<p><b>Soins.</b> Sur tes villages et casernes, +20 % au début de ton tour.</p>'
+    + '<p><b>Soins.</b> Sur tes villages, casernes, chantiers et volières, +20 % au début de ton tour.</p>'
     + '<p><b>Buissons.</b> Une unité cachée dedans est invisible pour l’adversaire, sauf s’il a une unité collée à elle. Lui foncer dessus sans la voir : embuscade, ton unité s’arrête et son tour est fini.</p>'
     + '<p><b>Vétérans.</b> Chaque ennemi abattu donne une étoile (jusqu’à 3) : +10 % de dégâts chacune.</p>'
     + '<table class="utable"><tr><th>Unité</th><th>Or</th><th>Mvt</th><th>Portée</th><th>Critique</th></tr>' + ORDER.map(function(k){ var K = KIND[k]; return '<tr><td>' + K.n + '</td><td>' + K.cost + '</td><td>' + K.mv + '</td><td>' + (K.rng ? K.rng.join("–").replace(/^(\d)–\1$/, "$1") : "—") + '</td><td>' + (K.crit || "explose") + '</td></tr>'; }).join("") + '</table>';
@@ -1209,7 +1278,7 @@ function enter(g, fresh){
 }
 function miniMap(id){
   var m = MAPS[id], rows = buildMap(id), c = document.createElement("canvas"), px = 6; c.width = m.W * px; c.height = m.H * px; var x2 = c.getContext("2d");
-  var col = {".": "#7cb342", "s": "#e8c872", "f": "#2e7d32", "m": "#8d8f99", "h": "#4f9a3a", "w": "#47aba9", "b": "#a0703c", "V": "#cfc6b0", "G": "#f4c542", "X": "#cfc6b0", "R": "#4a90e2", "r": "#e2504a", "K": "#1d4fb0", "k": "#a3201f"};
+  var col = {".": "#7cb342", "s": "#e8c872", "f": "#2e7d32", "m": "#8d8f99", "h": "#4f9a3a", "w": "#47aba9", "b": "#a0703c", "V": "#cfc6b0", "G": "#f4c542", "X": "#cfc6b0", "R": "#4a90e2", "r": "#e2504a", "K": "#1d4fb0", "k": "#a3201f", "N": "#8a6a4a", "E": "#d8d2c0"};
   rows.forEach(function(r, y){ r.split("").forEach(function(ch, x){ x2.fillStyle = col[ch] || "#7cb342"; x2.fillRect(x * px, y * px, px, px); }); });
   return c;
 }
@@ -1408,6 +1477,7 @@ window.__esc = {
   G: function(){ return G; }, net: function(){ return NET; }, sfx: function(n){ sfx(n); }, audio: function(){ return {ctx: actx ? actx.state : null, loaded: Object.keys(SFX).length}; },
   start: function(map, mode, ai, cmds){ $("launch").hidden = true; enter(newGame(map, mode, ai, cmds || ["cmdE", "cmdG"]), true); }, load: function(g, fresh){ enter(g, fresh); },
   at: at, reach: reach, endTurn: endTurn, drawUnits: drawUnits, refreshAll: refreshAll, seenBy: seenBy, critOf: critOf, dmgOf: dmgOf, aiPlay: aiPlay, useGroove: useGroove,
+  ev: function(src){ return eval(src); },   /* tests reach the inner functions through this */
   state: function(){ return {turn: G.turn, day: G.day, phase: phase, winner: G.winner, busy: busy}; }
 };
 })();
