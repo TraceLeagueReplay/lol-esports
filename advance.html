@@ -226,7 +226,7 @@ button{font:inherit;color:inherit;cursor:url(esc/ui/arrow.png) 4 2,pointer}
 <div class="toast wood" id="toast" hidden></div>
 <div class="overlay" id="launch" hidden><div class="dlg wood">
   <h2><span class="rib">Escarmouche</span></h2>
-  <p class="lead">Prends les villages, recrute dans tes casernes, et abats la place forte ou le commandant adverse.</p>
+  <p class="lead">Prends les villages, recrute dans tes casernes, et détruis le nexus ou le commandant adverse.</p>
   <h4>Mode</h4><div class="opts" id="lmode"><button class="pbtn" type="button" data-v="ai">Contre l’ordinateur</button><button class="pbtn" type="button" data-v="local">À deux, même écran</button><button class="pbtn" type="button" data-v="online">En ligne</button></div>
   <div id="lai"><h4>Difficulté</h4><div class="opts" id="ldiff"><button class="pbtn" type="button" data-v="easy">Facile</button><button class="pbtn" type="button" data-v="normal">Normal</button></div></div>
   <div id="lonline" hidden></div>
@@ -249,7 +249,7 @@ var TEAM = ["Bleu", "Rouge", "Neutre"];
 
 /* ---------- maps ----------
    . plaine · s route · f forêt · m montagne · h buissons · w eau · b pont
-   K place forte · R caserne (bleu) — mirrored to k / r for red · X caserne neutre · V village · G mine d'or
+   K nexus · R caserne (bleu) — mirrored to k / r for red · X caserne neutre · V village · G mine d'or
    N chantier naval (neutre, au bord de l'eau : recrute les navires) · E volière (neutre : recrute les volants)
    Only the top half is written; the bottom half is the same rows turned around, so both sides are equal. */
 var MAPS = {
@@ -286,8 +286,8 @@ var TER = {
   "X": {n: "Caserne", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}, prop: 1, inc: 100, heal: 1, make: "land"},
   "N": {n: "Chantier naval", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 1}, prop: 1, inc: 100, heal: 1, make: "sea"},
   "E": {n: "Volière", def: 2, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}, prop: 1, inc: 100, heal: 1, make: "air"},
-  "K": {n: "Place forte", def: 0, cost: {foot: 99, agile: 99, roll: 99, horse: 99, air: 99, sea: 99}},
-  "k": {n: "Place forte", def: 0, cost: {foot: 99, agile: 99, roll: 99, horse: 99, air: 99, sea: 99}},
+  "K": {n: "Nexus", def: 0, cost: {foot: 99, agile: 99, roll: 99, horse: 99, air: 99, sea: 99}},
+  "k": {n: "Nexus", def: 0, cost: {foot: 99, agile: 99, roll: 99, horse: 99, air: 99, sea: 99}},
   "Z": {n: "Ruines", def: 1, cost: {foot: 1, agile: 1, roll: 1, horse: 1, air: 1, sea: 99}}
 };
 var MAKES = {land: "Caserne", sea: "Chantier naval", air: "Volière"};
@@ -307,11 +307,13 @@ var KIND = {
   art: {n: "Artificier", sp: "tnt", cost: 800, mv: 4, cls: "foot", rng: [2, 4], ind: 1, role: "Siège : tire ou bouge", crit: "à 4 cases, sa portée maximale"},
   ton: {n: "Tonneau", sp: "barrel", cost: 250, mv: 6, cls: "roll", rng: null, blast: 1, role: "Kamikaze : rase tout autour", crit: ""},
   cav: {n: "Cavalier", sp: "knight", cost: 550, mv: 6, cls: "horse", rng: [1, 1], role: "Charge, écrase l’infanterie", crit: "s’il a galopé 4 cases ou plus ce tour"},
-  bal: {n: "Baliste", sp: "ballista", cost: 750, mv: 4, cls: "roll", rng: [2, 5], ind: 1, role: "Siège : abat volants et navires", crit: "contre une unité volante"},
+  cat: {n: "Catapulte", sp: "catapult", cost: 800, mv: 4, cls: "roll", rng: [3, 5], ind: 1, role: "Siège : rase le nexus adverse de loin", crit: "contre le nexus ou un navire"},
+  can: {n: "Canon", sp: "cannon", cost: 900, mv: 4, cls: "roll", rng: [2, 3], ind: 1, role: "Pièce lourde : abat volants et navires", crit: "contre une unité volante"},
+  cha: {n: "Chariot de vivres", sp: "cart", cost: 400, mv: 6, cls: "roll", rng: null, supply: 1, role: "Soigne les alliés collés à lui", crit: ""},
   wyv: {n: "Vouivre", sp: "wyvern", cost: 600, mv: 7, cls: "air", fly: 1, rng: [1, 1], role: "Volant rapide, chasse les volants", crit: "contre une unité volante"},
   dra: {n: "Dragon", sp: "dragon", cost: 1400, mv: 6, cls: "air", fly: 1, rng: [1, 1], role: "Vole, ravage le sol", crit: "si la cible est à découvert (1 bouclier ou moins)"},
-  gal: {n: "Galère", sp: "galley", cost: 600, mv: 6, cls: "sea", boat: 1, rng: [1, 1], role: "Navire rapide, harcèle les berges", crit: "si un autre navire allié touche la cible"},
-  nav: {n: "Vaisseau de guerre", sp: "warship", cost: 1200, mv: 5, cls: "sea", boat: 1, rng: [2, 3], role: "Canonne à 2–3 cases depuis l’eau", crit: "à 3 cases, sa portée maximale"},
+  gal: {n: "Galère", sp: "boat", cost: 600, mv: 6, cls: "sea", boat: 1, rng: [1, 1], role: "Navire rapide, harcèle les berges", crit: "si un autre navire allié touche la cible"},
+  nav: {n: "Galion", sp: "galleon", cost: 1200, mv: 5, cls: "sea", boat: 1, rng: [2, 3], role: "Canonne à 2–3 cases depuis l’eau", crit: "à 3 cases, sa portée maximale"},
   cmdE: {n: "Sire Edric", sp: "war", cmd: 1, cost: 0, mv: 4, cls: "foot", rng: [1, 1], cap: 1, role: "Commandant", groove: "rally"},
   cmdL: {n: "Dame Lyra", sp: "arch", cmd: 1, cost: 0, mv: 4, cls: "foot", rng: [1, 2], cap: 1, role: "Commandante", groove: "volley"},
   cmdG: {n: "Grok", sp: "torch", cmd: 1, cost: 0, mv: 5, cls: "agile", rng: [1, 1], cap: 1, role: "Commandant", groove: "frenzy"}
@@ -322,24 +324,25 @@ var GROOVE = {
   volley: {n: "Pluie de flèches", d: "Vise une case à 5 cases ou moins : −3 PV aux ennemis sur la croix de 5 cases."},
   frenzy: {n: "Frénésie", d: "Ses unités à 2 cases ou moins qui ont déjà joué peuvent rejouer ce tour."}
 };
-var ORDER = ["mil", "pil", "epe", "arc", "cav", "ton", "art", "bal", "wyv", "dra", "gal", "nav"];
+var ORDER = ["mil", "pil", "epe", "arc", "cav", "ton", "cha", "art", "cat", "can", "wyv", "dra", "gal", "nav"];
 function from(k){ return KIND[k].cls === "air" ? "air" : KIND[k].cls === "sea" ? "sea" : "land"; }
 function grp(k){ return KIND[k] && KIND[k].cmd ? "cmd" : k; }
 /* attacker → defender, in % at full health; 0 = can't hit it at all (foot soldiers can't reach flyers) */
 var DMG = {
-  /*      mil  pil  epe  arc  art  ton  cav  bal  wyv  dra  gal  nav  cmd  st */
-  mil: {mil: 55, pil: 45, epe: 30, arc: 60, art: 65, ton: 70, cav: 25, bal: 55, wyv: 0, dra: 0, gal: 10, nav: 5, cmd: 10, st: 20},
-  pil: {mil: 60, pil: 50, epe: 25, arc: 70, art: 75, ton: 70, cav: 30, bal: 65, wyv: 0, dra: 0, gal: 40, nav: 30, cmd: 12, st: 10},
-  epe: {mil: 65, pil: 75, epe: 50, arc: 65, art: 70, ton: 80, cav: 45, bal: 70, wyv: 0, dra: 0, gal: 15, nav: 10, cmd: 18, st: 30},
-  arc: {mil: 60, pil: 55, epe: 40, arc: 55, art: 65, ton: 85, cav: 50, bal: 55, wyv: 80, dra: 60, gal: 30, nav: 20, cmd: 12, st: 15},
-  art: {mil: 65, pil: 60, epe: 55, arc: 65, art: 60, ton: 85, cav: 55, bal: 60, wyv: 0, dra: 0, gal: 55, nav: 45, cmd: 20, st: 80},
-  cav: {mil: 80, pil: 75, epe: 55, arc: 85, art: 85, ton: 90, cav: 50, bal: 85, wyv: 0, dra: 0, gal: 10, nav: 5, cmd: 25, st: 25},
-  bal: {mil: 50, pil: 45, epe: 50, arc: 55, art: 60, ton: 85, cav: 55, bal: 60, wyv: 95, dra: 85, gal: 75, nav: 60, cmd: 15, st: 90},
-  wyv: {mil: 35, pil: 35, epe: 25, arc: 40, art: 45, ton: 60, cav: 30, bal: 45, wyv: 55, dra: 45, gal: 25, nav: 15, cmd: 12, st: 5},
-  dra: {mil: 85, pil: 80, epe: 70, arc: 75, art: 90, ton: 95, cav: 75, bal: 90, wyv: 65, dra: 50, gal: 70, nav: 60, cmd: 35, st: 50},
-  gal: {mil: 40, pil: 35, epe: 30, arc: 40, art: 45, ton: 60, cav: 35, bal: 45, wyv: 30, dra: 0, gal: 55, nav: 40, cmd: 15, st: 20},
-  nav: {mil: 70, pil: 65, epe: 60, arc: 70, art: 75, ton: 85, cav: 65, bal: 75, wyv: 30, dra: 0, gal: 85, nav: 55, cmd: 30, st: 60},
-  cmd: {mil: 75, pil: 75, epe: 60, arc: 75, art: 85, ton: 90, cav: 55, bal: 80, wyv: 15, dra: 15, gal: 20, nav: 10, cmd: 30, st: 40}
+  /*      mil  pil  epe  arc  art  ton  cav  cat  can  cha  wyv  dra  gal  nav  cmd  st  */
+  mil: {mil: 55, pil: 45, epe: 30, arc: 60, art: 65, ton: 70, cav: 25, cat: 55, can: 55, cha: 60, wyv: 0, dra: 0, gal: 10, nav: 5, cmd: 10, st: 20},
+  pil: {mil: 60, pil: 50, epe: 25, arc: 70, art: 75, ton: 70, cav: 30, cat: 65, can: 65, cha: 70, wyv: 0, dra: 0, gal: 40, nav: 30, cmd: 12, st: 10},
+  epe: {mil: 65, pil: 75, epe: 50, arc: 65, art: 70, ton: 80, cav: 45, cat: 70, can: 70, cha: 75, wyv: 0, dra: 0, gal: 15, nav: 10, cmd: 18, st: 30},
+  arc: {mil: 60, pil: 55, epe: 40, arc: 55, art: 65, ton: 85, cav: 50, cat: 55, can: 55, cha: 70, wyv: 80, dra: 60, gal: 30, nav: 20, cmd: 12, st: 15},
+  art: {mil: 65, pil: 60, epe: 55, arc: 65, art: 60, ton: 85, cav: 55, cat: 60, can: 60, cha: 70, wyv: 0, dra: 0, gal: 55, nav: 45, cmd: 20, st: 80},
+  cav: {mil: 80, pil: 75, epe: 55, arc: 85, art: 85, ton: 90, cav: 50, cat: 85, can: 85, cha: 90, wyv: 0, dra: 0, gal: 10, nav: 5, cmd: 25, st: 25},
+  cat: {mil: 50, pil: 45, epe: 50, arc: 55, art: 55, ton: 80, cav: 50, cat: 55, can: 60, cha: 60, wyv: 0, dra: 0, gal: 80, nav: 70, cmd: 15, st: 95},
+  can: {mil: 55, pil: 50, epe: 55, arc: 60, art: 60, ton: 85, cav: 60, cat: 65, can: 55, cha: 70, wyv: 90, dra: 80, gal: 70, nav: 55, cmd: 18, st: 60},
+  wyv: {mil: 35, pil: 35, epe: 25, arc: 40, art: 45, ton: 60, cav: 30, cat: 45, can: 45, cha: 50, wyv: 55, dra: 45, gal: 25, nav: 15, cmd: 12, st: 5},
+  dra: {mil: 85, pil: 80, epe: 70, arc: 75, art: 90, ton: 95, cav: 75, cat: 90, can: 90, cha: 95, wyv: 65, dra: 50, gal: 70, nav: 60, cmd: 35, st: 50},
+  gal: {mil: 40, pil: 35, epe: 30, arc: 40, art: 45, ton: 60, cav: 35, cat: 45, can: 45, cha: 50, wyv: 30, dra: 0, gal: 55, nav: 40, cmd: 15, st: 20},
+  nav: {mil: 70, pil: 65, epe: 60, arc: 70, art: 75, ton: 85, cav: 65, cat: 75, can: 75, cha: 80, wyv: 30, dra: 0, gal: 85, nav: 55, cmd: 30, st: 60},
+  cmd: {mil: 75, pil: 75, epe: 60, arc: 75, art: 85, ton: 90, cav: 55, cat: 80, can: 80, cha: 85, wyv: 15, dra: 15, gal: 20, nav: 10, cmd: 30, st: 40}
 };
 function baseDmg(a, d){ return (DMG[grp(a.k)] || {})[d.st ? "st" : grp(d.k)] || 0; }
 var BLAST = 60, BLAST_ALLY = 20, BLAST_ST = 40, CRIT = 1.5, RANK_UP = .1, START_GOLD = 300;
@@ -354,11 +357,14 @@ var AN = {
   barrel:{fw: 128, cols: 6, rows: 6, foot: .79, head: .30, k: 1.3, idle: [1, 6], run: [3, 6], atk: [5, 3]},
   /* MiniWorld (16–32 px sheets, built by tools/mwprep.py): rows idle, run, attack, facing right */
   knight:  {fw: 32, cols: 4, rows: 3, foot: .78, head: .05, k: 4.4, idle: [0, 4], run: [1, 4], atk: [2, 4]},
-  ballista:{fw: 20, cols: 4, rows: 3, foot: 1, head: 0, k: 4.8, idle: [0, 1], run: [1, 3], atk: [2, 4]},
   wyvern:  {fw: 32, cols: 4, rows: 3, foot: .95, head: .22, k: 3.4, idle: [0, 4], run: [1, 4], atk: [2, 4]},
   dragon:  {fw: 32, cols: 4, rows: 3, foot: .95, head: .22, k: 4.2, idle: [0, 4], run: [1, 4], atk: [2, 4]},
-  galley:  {fw: 32, cols: 3, rows: 3, foot: .96, head: .19, k: 3.1, idle: [0, 3], run: [1, 3], atk: [2, 3]},
-  warship: {fw: 32, cols: 4, rows: 3, foot: .94, head: .09, k: 3.5, idle: [0, 2], run: [1, 2], atk: [2, 4]}
+  /* KayKit (3D models rendered to pixel art by tools/kkbuild.py): idle 1, run 2, attack 3 */
+  catapult:{fw: 96, cols: 3, rows: 3, foot: .94, head: .37, k: 1.3, idle: [0, 1], run: [1, 2], atk: [2, 3]},
+  cannon:  {fw: 96, cols: 3, rows: 3, foot: .94, head: .43, k: 1.3, idle: [0, 1], run: [1, 2], atk: [2, 3]},
+  cart:    {fw: 96, cols: 3, rows: 3, foot: .93, head: .35, k: 1.25, idle: [0, 1], run: [1, 2], atk: [2, 3]},
+  boat:    {fw: 88, cols: 3, rows: 3, foot: .97, head: .28, k: 1.25, idle: [0, 1], run: [1, 2], atk: [2, 3]},
+  galleon: {fw: 112, cols: 3, rows: 3, foot: .99, head: .05, k: .9, idle: [0, 1], run: [1, 2], atk: [2, 3]}
 };
 var A = "esc/";
 function spOf(u){ return KIND[u.k].sp; }
@@ -368,7 +374,7 @@ function sheet(u){ return A + "u" + u.t + "/" + spOf(u) + ".png"; }
 var G = null;
 function newGame(mapId, mode, ai, cmds){
   var m = MAPS[mapId]; W = m.W; H = m.H; MAP = buildMap(mapId);
-  var g = {v: 4, map: mapId, mode: mode, ai: ai || null, cmds: cmds, turn: 0, day: 1, gold: [START_GOLD, START_GOLD], groove: [20, 20], uid: 0, units: [], props: {}, sts: [], used: {}, winner: null, why: ""};
+  var g = {v: 5, map: mapId, mode: mode, ai: ai || null, cmds: cmds, turn: 0, day: 1, gold: [START_GOLD, START_GOLD], groove: [20, 20], uid: 0, units: [], props: {}, sts: [], used: {}, winner: null, why: ""};
   G = g;
   for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
     var c = MAP[y][x];
@@ -435,7 +441,7 @@ function capBar(X, Y, pts){   /* how far a capture has gone */
   g.fillStyle = "#ffd76b"; g.fillRect(X - w / 2, Y, Math.round(w * f), 12);
 }
 /* buildings (MiniWorld): roofs in the owner's colour, wood when nobody holds them; drawn big, pixels kept square */
-var BLD = {V: ["house", 6], G: ["mine", 6], R: ["bar", 6.4], r: ["bar", 6.4], X: ["bar", 6.4], N: ["port", 6.2], E: ["aerie", 5]};
+var BLD = {V: ["house", 6], G: ["mine", 6], R: ["bar", 1], r: ["bar", 1], X: ["bar", 1], N: ["port", 1], E: ["aerie", 1]};
 function bld(img, cx, bottom, k){
   if (!img || !img.width) return; var w = img.width * k, h = img.height * k;
   g.fillStyle = "rgba(20,30,20,.28)"; g.beginPath(); g.ellipse(cx, bottom - 4, w * .5, 14, 0, 0, Math.PI * 2); g.fill();
@@ -485,11 +491,15 @@ function drawBoard(){
       bld(IM["b/" + bk[0] + pr.owner], cxm, Y + T - 6, bk[1]);
       if (pr.by) capBar(cxm, Y + 4, pr.pts);
     }
-    if (s) bld(IM[s.hp > 0 ? "b/keep" + s.t : "b/keep_x"], cxm, Y + T + 4, 4.6);
+    if (s) {   /* the nexus: a crystal floating over its dais, pulsing in the owner's colour */
+      g.fillStyle = "rgba(20,30,20,.28)"; g.beginPath(); g.ellipse(cxm, Y + T + 2, 90, 18, 0, 0, Math.PI * 2); g.fill();
+      if (s.hp > 0) g.drawImage(IM["b/nexus" + s.t], (Math.floor(frame / 2) % 6) * 192, 0, 192, 232, cxm - 96, Y + T + 12 - 232, 192, 232);
+      else g.drawImage(IM["b/nexus_x"], cxm - 96, Y + T + 12 - 232);
+    }
   }
 }
 var READY = loadImages(["flat", "elev", "foam", "bridge", "tree", "wrock1", "wrock2", "wrock3", "wrock4", "deco01", "deco02", "deco03", "deco04", "deco05", "deco06", "deco08", "deco09", "deco10",
-  "b/keep0", "b/keep1", "b/keep_x"].concat(["house", "mine", "bar", "port", "aerie"].reduce(function(a, n){ return a.concat([n + "0", n + "1", n + "2"].map(function(x){ return "b/" + x; })); }, [])));
+  "b/nexus0", "b/nexus1", "b/nexus_x"].concat(["house", "mine", "bar", "port", "aerie"].reduce(function(a, n){ return a.concat([n + "0", n + "1", n + "2"].map(function(x){ return "b/" + x; })); }, [])));
 var ticking = false;
 function drawTiles(){ READY.then(function(){ drawBoard(); if (ticking) return; ticking = true; setInterval(function(){ if (document.hidden) return; frame++; drawBoard(); }, 130); }); }
 
@@ -597,7 +607,7 @@ function showTile(x, y){
 function critLine(u){
   var K = KIND[u.k];
   if (K.cmd) return '<b>Pouvoir</b> ' + GROOVE[K.groove].n + ' : ' + GROOVE[K.groove].d;
-  return K.crit ? '<b>Critique ×1,5</b> ' + K.crit + '.' : '<b>Explose</b> sur les 8 cases autour : −6 PV aux ennemis, −4 PV aux places fortes, −2 PV seulement aux alliés.';
+  return K.crit ? '<b>Critique ×1,5</b> ' + K.crit + '.' : '<b>Explose</b> sur les 8 cases autour : −6 PV aux ennemis, −4 PV au nexus, −2 PV seulement aux alliés.';
 }
 function showUnit(u){
   var K = KIND[u.k], n = hp10(u);
@@ -606,7 +616,7 @@ function showUnit(u){
     + '<div class="crit">' + critLine(u) + '</div></div>';
 }
 function showStruct(s){
-  $("uinfo").innerHTML = '<div class="pic t' + s.t + '"></div><div><div class="ttl">Place forte <span class="sub">· ' + sideName(s.t) + '</span></div><div class="row">' + bar(hp10(s), "hpbar" + (s.hp <= 30 ? " crit" : s.hp <= 60 ? " low" : "")) + ' <b>' + hp10(s) + '/10</b></div><div class="crit">Si elle tombe, la partie est perdue. Elle subit moitié moins de dégâts et rapporte 100 or par jour.</div></div>';
+  $("uinfo").innerHTML = '<div class="pic t' + s.t + '"></div><div><div class="ttl">Nexus <span class="sub">· ' + sideName(s.t) + '</span></div><div class="row">' + bar(hp10(s), "hpbar" + (s.hp <= 30 ? " crit" : s.hp <= 60 ? " low" : "")) + ' <b>' + hp10(s) + '/10</b></div><div class="crit">S’il tombe, la partie est perdue. Il subit moitié moins de dégâts et rapporte 100 or par jour.</div></div>';
 }
 function showHint(){ $("uinfo").innerHTML = '<div><div class="ttl">' + (G && human(G.turn) ? "À toi de jouer" : "Tour adverse") + '</div><div class="sub">Clique une unité pour la déplacer, ou une caserne à toi pour recruter. Échap ou clic droit pour annuler.</div></div>'; }
 
@@ -644,7 +654,8 @@ function critOf(a, d, moved){
   if (k === "arc") return !moved;
   if (k === "art") return dist(a.x, a.y, d.x, d.y) === 4;
   if (k === "cav") return (a.mvd || 0) >= 4;
-  if (k === "bal" || k === "wyv") return !d.st && !!KIND[d.k].fly;
+  if (k === "can" || k === "wyv") return !d.st && !!KIND[d.k].fly;
+  if (k === "cat") return !!d.st || !!KIND[d.k].boat;
   if (k === "dra") return !d.st && !KIND[d.k].fly && ter(d.x, d.y).def <= 1;
   if (k === "gal") return near(function(o){ return o.t === a.t && KIND[o.k].boat; }, d.x, d.y);
   if (k === "nav") return dist(a.x, a.y, d.x, d.y) === 3;
@@ -686,9 +697,10 @@ function shake(){ var b = $("board"); b.classList.remove("shake"); void b.offset
 function toast(txt){ var b = $("toast"); b.textContent = txt; b.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function(){ b.hidden = true; }, 2600); }
 function projectile(from, to, kind){
   var s = Array.isArray(from) ? from : center(from), t = center(to), p = document.createElement("div"); p.className = "proj";
-  var arc = kind === "tnt" ? 80 : kind === "ball" ? 60 : kind === "bolt" ? 14 : 34, sz = kind === "ball" ? 14 : kind === "bolt" ? 40 : 32;
+  var arc = kind === "tnt" ? 80 : kind === "rock" ? 110 : kind === "ball" ? 60 : kind === "bolt" ? 14 : 34, sz = kind === "ball" ? 14 : kind === "rock" ? 20 : kind === "bolt" ? 40 : 32;
   p.style.width = sz + "px"; p.style.height = sz + "px"; p.style.margin = (-sz / 2) + "px";
   if (kind === "ball") { p.style.borderRadius = "50%"; p.style.background = "radial-gradient(circle at 35% 35%,#777,#1a1a1a 60%)"; p.style.boxShadow = "0 0 0 2px #000"; }
+  else if (kind === "rock") { p.style.borderRadius = "45% 55% 50% 40%"; p.style.background = "radial-gradient(circle at 35% 35%,#c7bfae,#6f6658 65%)"; p.style.boxShadow = "0 0 0 2px #16141c"; }
   else { p.style.backgroundImage = "url(" + A + (kind === "tnt" ? "dynamite.png" : "arrow.png") + ")";
   p.style.backgroundSize = kind === "tnt" ? (6 * sz) + "px " + sz + "px" : sz + "px " + (sz * 2) + "px"; }
   if (kind === "tnt") { p.style.setProperty("--ex", -(6 * sz) + "px"); p.style.setProperty("--ey", "0px"); p.style.animation = "spr 300ms steps(6) infinite"; }
@@ -696,9 +708,9 @@ function projectile(from, to, kind){
   var kf = [], N = 16; for (var i = 0; i <= N; i++) {
     var k = i / N, x = s[0] + (t[0] - s[0]) * k, y = s[1] + (t[1] - s[1]) * k - Math.sin(k * Math.PI) * arc;
     var k2 = Math.min(1, k + .06), x2 = s[0] + (t[0] - s[0]) * k2, y2 = s[1] + (t[1] - s[1]) * k2 - Math.sin(k2 * Math.PI) * arc;
-    kf.push({transform: "translate(" + x + "px," + y + "px)" + (kind === "tnt" || kind === "ball" ? "" : " rotate(" + Math.atan2(y2 - y, x2 - x) * 180 / Math.PI + "deg)")});
+    kf.push({transform: "translate(" + x + "px," + y + "px)" + (kind === "tnt" || kind === "ball" || kind === "rock" ? "" : " rotate(" + Math.atan2(y2 - y, x2 - x) * 180 / Math.PI + "deg)")});
   }
-  return p.animate(kf, {duration: kind === "tnt" ? 520 : kind === "ball" ? 420 : 300, easing: "linear"}).finished.then(function(){ p.remove(); });
+  return p.animate(kf, {duration: kind === "tnt" ? 520 : kind === "rock" ? 560 : kind === "ball" ? 420 : 300, easing: "linear"}).finished.then(function(){ p.remove(); });
 }
 function cursorTo(x, y){ var c = $("cursor"); c.hidden = false; c.style.transform = "translate(" + x * S + "px," + y * S + "px)"; }
 function walk(u, path){
@@ -737,8 +749,8 @@ function strike(a, d, crit){
   var act = anim(a, "atk", true), go;
   if (sp === "arch") { sfx("draw", .5); go = wait(AN.arch.atk[1] * FMS * .55).then(function(){ sfx("bow", .8); return projectile(a, d, "arrow"); }).then(function(){ sfx(d.st ? "wood" : "arrowhit", .8); }); }
   else if (sp === "tnt") { sfx("latch", .5); go = wait(AN.tnt.atk[1] * FMS * .5).then(function(){ sfx("woosh2", .6, .8); return projectile(a, d, "tnt"); }).then(function(){ boom(d); sfx("boom1", .8); }); }
-  else if (sp === "ballista") { sfx("latch", .6); go = wait(220).then(function(){ sfx("bow", .9, .6); return projectile(a, d, "bolt"); }).then(function(){ sfx(d.st ? "wood" : "arrowhit", .9, .8); }); }
-  else if (sp === "warship") { go = wait(200).then(function(){ sfx("boom1", .6, 1.4); return projectile(a, d, "ball"); }).then(function(){ boom(d); sfx("boom2", .7); }); }
+  else if (sp === "catapult") { sfx("latch", .7); go = wait(240).then(function(){ sfx("woosh2", .8, .6); return projectile(a, d, "rock"); }).then(function(){ boom(d); sfx(d.st ? "hammer" : "punch2", .9, .7); }); }
+  else if (sp === "cannon" || sp === "galleon") { go = wait(200).then(function(){ sfx("boom1", .6, 1.4); return projectile(a, d, "ball"); }).then(function(){ boom(d); sfx("boom2", .7); }); }
   else {
     var lift = EL[a.id].querySelector(".lift"), dx = (d.x - a.x) * S * .3, dy = (d.y - a.y) * S * .3;
     lift.animate([{transform: "none"}, {transform: "translate(" + dx + "px," + dy + "px)", offset: .45}, {transform: "none"}], {duration: 400, easing: "ease-in-out"});
@@ -746,7 +758,7 @@ function strike(a, d, crit){
     go = wait(320).then(function(){
       if (sp === "torch" || sp === "dragon") { burn(d); sfx("fire", .6); sfx("punch", .6); }
       else if (sp === "wyvern") sfx("slice", .7);
-      else if (sp === "galley") { sfx("wood", .8); sfx("plank", .6); }
+      else if (sp === "boat") { sfx("wood", .8); sfx("plank", .6); }
       else if (sp === "knight") sfx(Math.random() < .5 ? "sword2" : "sword3", .9);
       else if (d.st) sfx(sp === "war" ? "clang" : "plank", .8);
       else if (sp === "war") sfx(Math.random() < .5 ? "sword1" : "sword3", .9);
@@ -780,8 +792,8 @@ function kill(u, by){
 }
 function razeStructure(s){
   boom(s, true); setTimeout(function(){ boom(s, true); }, 160); shake(); sfx("boombig", 1); sfxLater(120, "wood", .9, .8);
-  floatText(s, "Place forte détruite");
-  return wait(900).then(function(){ win(1 - s.t, "La place forte " + (s.t ? "rouge" : "bleue") + " est tombée au jour " + G.day + "."); });
+  floatText(s, "Nexus détruit");
+  return wait(900).then(function(){ win(1 - s.t, "Le nexus " + (s.t ? "rouge" : "bleu") + " est tombé au jour " + G.day + "."); });
 }
 function scoreKill(a, d){ return !d.st && d.hp <= 0 && d.t !== a.t; }
 function attack(a, d, moved){
@@ -960,7 +972,8 @@ function startTurn(replaying){
   var seq = wait(1000);
   G.units.forEach(function(u){
     if (!alive(u) || u.t !== t || u.hp >= 100) return;
-    var p = propAt(u.x, u.y), heal = (p && p.owner === t && TER[p.c].heal ? 20 : 0) + (KIND[u.k].cmd ? 5 : 0);
+    var p = propAt(u.x, u.y), heal = (p && p.owner === t && TER[p.c].heal ? 20 : 0) + (KIND[u.k].cmd ? 5 : 0)
+      + (G.units.some(function(o){ return alive(o) && o.t === t && o !== u && KIND[o.k].supply && dist(o.x, o.y, u.x, u.y) === 1; }) ? 20 : 0);
     if (heal) seq = seq.then(function(){ u.hp = Math.min(100, u.hp + heal); floatText(u, "+" + heal + " %", "heal"); sfx("drop", .45); refreshUnit(u); return wait(140); });
   });
   return seq.then(function(){
@@ -1036,7 +1049,8 @@ function aiPos(u, n, fl, easy){
   var K = KIND[u.k], s = ter(n.x, n.y).def * (u.hp < 100 ? 60 : 25);
   var d = fl[key(n.x, n.y)]; s -= (d == null ? 30 : d) * (K.cmd ? 60 : 110);
   if (u.hp <= 50) { var p = propAt(n.x, n.y); if (p && p.owner === u.t && TER[p.c].heal) s += 900; }
-  if (u.k === "art" || u.k === "arc" || u.k === "bal" || u.k === "nav") G.units.forEach(function(e){ if (alive(e) && e.t === 1 - u.t && seenBy(e, u.t) && dist(e.x, e.y, n.x, n.y) === 1) s -= u.k === "arc" ? 500 : 900; });
+  if (u.k === "cha") G.units.forEach(function(o){ if (alive(o) && o.t === u.t && o !== u && dist(o.x, o.y, n.x, n.y) === 1) s += (100 - o.hp) * 6 + 40; });
+  if (u.k === "art" || u.k === "arc" || u.k === "can" || u.k === "cat" || u.k === "nav" || u.k === "cha") G.units.forEach(function(e){ if (alive(e) && e.t === 1 - u.t && seenBy(e, u.t) && dist(e.x, e.y, n.x, n.y) === 1) s -= u.k === "arc" ? 500 : 900; });
   if (u.k === "mil") { var c = cmdOf(u.t); if (c && dist(c.x, c.y, n.x, n.y) === 1) s += 120; }
   if (u.k === "epe") G.units.forEach(function(o){ if (o !== u && alive(o) && o.t === u.t && o.k === "epe" && dist(o.x, o.y, n.x, n.y) === 1) s += 150; });
   var p2 = propAt(n.x, n.y); if (p2 && TER[p2.c].make && p2.owner === u.t && !K.cmd) s -= 400;   /* don't sit on your own barracks */
@@ -1118,7 +1132,8 @@ function aiPick(t, gold, easy, make){
   var props = Object.keys(G.props).filter(function(k){ return G.props[k].owner !== t; }).length, air = kinds(foes, "air"), sea = kinds(foes, "sea");
   if (make === "land" && cnt(mine, "mil") < Math.min(3, Math.ceil(props / 3)) && can.indexOf("mil") >= 0) return "mil";
   var w = {epe: 3 + cnt(foes, "pil") + cnt(foes, "cav") * .6, arc: 2 + cnt(foes, "epe") * .6 + air * 1.2, pil: 1.5 + cnt(foes, "arc") + cnt(foes, "art"), art: gold >= 1000 ? 1.6 : .3,
-    ton: .6 + (foes.length > 4 ? .7 : 0), mil: .6, cav: 1.6 + cnt(foes, "arc") * .5 + cnt(foes, "art") * .5, bal: .3 + (air + sea) * 1.3,
+    ton: .6 + (foes.length > 4 ? .7 : 0), mil: .6, cav: 1.6 + cnt(foes, "arc") * .5 + cnt(foes, "art") * .5, can: .3 + (air + sea) * 1.3,
+    cat: .5 + (gold >= 1200 ? .6 : 0), cha: mine.length > 6 && cnt(mine, "cha") === 0 ? .9 : .1,
     wyv: .8 + air * 1.5, dra: gold >= 1400 ? 2.2 : 0, gal: 1 + sea * .8, nav: gold >= 1200 ? 1.8 : .2};
   var rich = Math.max(0, gold - 1000) / 1000;   /* gold piling up: buy the big pieces */
   var bestK = null, bw = -1; can.forEach(function(k){ var x = (w[k] || .1) * (.8 + Math.random() * .4) - cnt(mine, k) * .3 + rich * KIND[k].cost / 700; if (x > bw) { bw = x; bestK = k; } });
@@ -1139,7 +1154,7 @@ function aiPlay(){
   var t = G.turn, easy = G.ai === "easy"; busy = true; hud(); $("aibar").hidden = false;
   /* the stronger it is, the less it fears losses: an army sitting at the edge of danger never wins */
   var ratio = armyValue(t) / Math.max(1, armyValue(1 - t)); AGGR = ratio > 1.6 ? .15 : ratio > 1.15 ? .35 : .7;
-  var order = {art: 0, bal: 0, nav: 1, arc: 1, dra: 2, wyv: 2, gal: 2, cav: 2, epe: 2, pil: 3, mil: 4, ton: 5};
+  var order = {art: 0, can: 0, cat: 0, cha: 6, nav: 1, arc: 1, dra: 2, wyv: 2, gal: 2, cav: 2, epe: 2, pil: 3, mil: 4, ton: 5};
   var run = function(){
     var list = G.units.filter(function(u){ return alive(u) && u.t === t && !u.done && !KIND[u.k].cmd; }).sort(function(a, b){ return order[a.k] - order[b.k]; });
     var q = Promise.resolve();
@@ -1155,9 +1170,9 @@ function aiPlay(){
 }
 
 /* ---------- saving (local and computer games) ---------- */
-function save(){ if (!G || G.mode === "online") return; try { localStorage.setItem("esc.save4", JSON.stringify(G)); } catch (e) {} }
-function clearSave(){ try { localStorage.removeItem("esc.save4"); } catch (e) {} }
-function savedGame(){ try { var s = JSON.parse(localStorage.getItem("esc.save4") || "null"); return s && s.v === 4 && s.winner == null ? s : null; } catch (e) { return null; } }
+function save(){ if (!G || G.mode === "online") return; try { localStorage.setItem("esc.save5", JSON.stringify(G)); } catch (e) {} }
+function clearSave(){ try { localStorage.removeItem("esc.save5"); } catch (e) {} }
+function savedGame(){ try { var s = JSON.parse(localStorage.getItem("esc.save5") || "null"); return s && s.v === 5 && s.winner == null ? s : null; } catch (e) { return null; } }
 
 /* ---------- online (see the network section below) ---------- */
 var netPush = function(){}, netWaiting = function(){}, RNG_LOG = null, RNG_PLAY = null, pendingMove = null;
@@ -1239,11 +1254,11 @@ setMute(muted);
 /* ---------- rules ---------- */
 function openCodex(){
   $("codexbody").innerHTML =
-    '<p><b>Victoire.</b> Détruis la place forte adverse ou abats son commandant. Perds les tiens et c’est fini.</p>'
-    + '<p><b>Or.</b> Chaque jour : 100 pour ta place forte, 100 par village, caserne, chantier naval et volière, 200 par mine d’or.</p>'
+    '<p><b>Victoire.</b> Détruis le nexus adverse ou abats son commandant. Perds les tiens et c’est fini.</p>'
+    + '<p><b>Or.</b> Chaque jour : 100 pour ton nexus, 100 par village, caserne, chantier naval et volière, 200 par mine d’or.</p>'
     + '<p><b>Recruter.</b> Clique un bâtiment de recrutement à toi, libre : une unité par bâtiment et par jour, elle joue au tour suivant. La <b>caserne</b> forme les troupes à pied, les cavaliers et les engins de siège ; le <b>chantier naval</b>, au bord de l’eau, les navires ; la <b>volière</b>, les volants. Les deux derniers sont neutres au départ : capture-les.</p>'
     + '<p><b>Volants et navires.</b> Les volants passent partout (eau, montagnes) mais n’ont jamais de bouclier, et seuls l’archer, la baliste et les autres volants les touchent vraiment. Les navires ne quittent pas l’eau, passent sous les ponts et frappent les berges.</p>'
-    + '<p><b>Tonneau.</b> Il fonce et explose sur les 8 cases autour : −6 PV aux ennemis, −4 PV aux places fortes, seulement −2 PV aux alliés.</p>'
+    + '<p><b>Tonneau.</b> Il fonce et explose sur les 8 cases autour : −6 PV aux ennemis, −4 PV au nexus, seulement −2 PV aux alliés.</p>'
     + '<p><b>Capturer.</b> Milicien, épéiste et commandant. Reste sur le bâtiment : chaque tour retire tes PV en points, à 0 sur 20 il est à toi. Si tu pars ou meurs, ça repart de 20.</p>'
     + '<p><b>Combat.</b> Les dégâts dépendent du duel, des PV de l’attaquant (un blessé tape moins fort) et de la case du défenseur : −10 % par bouclier. Le défenseur riposte s’il survit et peut atteindre l’attaquant (pas l’artificier).</p>'
     + '<p><b>Critiques ×1,5.</b> Chaque troupe a sa condition, indiquée dans sa fiche. La prévision affiche CRITIQUE quand elle est remplie.</p>'
