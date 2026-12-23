@@ -2341,22 +2341,32 @@ function lpLogos(){
     }).then(function(res){
       lpBusy = false;
       var got = (res || []).filter(Boolean); if (!got.length) return;
-      got.forEach(function(x){ x[0].logo = x[1].light; if (x[1].dark) x[0].logoDark = x[1].dark; delete x[0].lp; });
+      got.forEach(function(x){ x[0].logo = x[1].light; if (x[1].dark) x[0].logoDark = x[1].dark; x[0].dk = 1; delete x[0].lp; });
       changed();
     }, function(){ lpBusy = false; });
 }
 function toWebp(u){
-  return fetch(u, {referrerPolicy: "no-referrer"}).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(createImageBitmap).then(function(bm){
-    var c = document.createElement("canvas"), k = Math.min(96 / bm.width, 96 / bm.height, 1); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
-    var x = c.getContext("2d"); x.drawImage(bm, 0, 0, c.width, c.height);
-    var light = c.toDataURL("image/webp", 0.9); if (light.indexOf("data:image/webp") !== 0) light = c.toDataURL("image/png");
-    var d = x.getImageData(0, 0, c.width, c.height), n = 0, sum = 0;
-    for (var i = 0; i < d.data.length; i += 4) if (d.data[i + 3] > 128) { n++; sum += d.data[i] * .3 + d.data[i + 1] * .59 + d.data[i + 2] * .11; }
-    var dark = "";
-    if (n && sum / n < 50) { for (i = 0; i < d.data.length; i += 4) d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; x.putImageData(d, 0, 0);
-      dark = c.toDataURL("image/webp", 0.9); if (dark.indexOf("data:image/webp") !== 0) dark = c.toDataURL("image/png"); }
-    return {light: light, dark: dark};
-  });
+  return fetch(u, {referrerPolicy: "no-referrer"}).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(createImageBitmap).then(logoPair);
+}
+/* the logo as kept in the data, and a copy for the dark theme when it is largely black (Lille, PCS…): its black parts turn white */
+function logoPair(bm){
+  var c = document.createElement("canvas"), k = Math.min(96 / bm.width, 96 / bm.height, 1); c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
+  var x = c.getContext("2d"), url = function(){ var u = c.toDataURL("image/webp", 0.9); return u.indexOf("data:image/webp") === 0 ? u : c.toDataURL("image/png"); };
+  x.drawImage(bm, 0, 0, c.width, c.height);
+  var light = url(), d = x.getImageData(0, 0, c.width, c.height), n = 0, dk = 0, lum = function(i){ return d.data[i] * .3 + d.data[i + 1] * .59 + d.data[i + 2] * .11; };
+  for (var i = 0; i < d.data.length; i += 4) if (d.data[i + 3] > 128) { n++; if (lum(i) < 50) dk++; }
+  if (!n || dk / n < .15) return {light: light, dark: ""};
+  for (i = 0; i < d.data.length; i += 4) if (lum(i) < 50) d.data[i] = d.data[i + 1] = d.data[i + 2] = 255;
+  x.putImageData(d, 0, 0);
+  return {light: light, dark: url()};
+}
+/* logos already fetched before this rule: their dark-theme copy is made once from the kept logo */
+function lpDarkFix(){
+  var l = lflOf(state), todo = l ? l.teams.filter(function(t){ return /^L27/.test(t.uid || "") && t.logo && !t.logoDark && !t.dk && /^data:image/.test(t.logo); }) : [];
+  if (!todo.length || readOnly) return;
+  Promise.all(todo.map(function(t){
+    return fetch(t.logo).then(function(r){ return r.blob(); }).then(createImageBitmap).then(logoPair).then(function(p){ t.dk = 1; if (p.dark) t.logoDark = p.dark; }, function(){});
+  })).then(function(){ if (todo.some(function(t){ return t.dk; })) changed(); });
 }
 function fbApplyRemote(){
   if (!fbIncoming || dlg.open || drag || saving) return;
@@ -2372,7 +2382,7 @@ function fbApplyRemote(){
   fbBase = d.json;
   try { localStorage.setItem("lolfb.core", d.json); } catch(e){}
   lfl2027(state);
-  setTimeout(lpLogos, 0);
+  setTimeout(lpLogos, 0); setTimeout(lpDarkFix, 0);
   /* tier lists that follow the rosters catch up with them (players added / removed elsewhere) */
   if (tlDb && tlDbReady && !tlFirst && syncAllTL()) tlFlush();
   else if (tlFirst && tlDbReady && Object.keys(tlRemote.tl).length) { tlFirst = false; if (syncAllTL()) tlFlush(); }
