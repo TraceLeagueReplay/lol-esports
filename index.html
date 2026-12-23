@@ -2309,20 +2309,34 @@ function lfl2027(st){
 }
 /* their logos come from Leaguepedia, kept in the data like an imported logo (a black one also gets a white copy for the dark theme) */
 var lpBusy = false;
+/* a distinctive word of each name, to find the team on Leaguepedia even when its name there is written a bit differently */
+function lpWord(n){ return String(n).split(/[\s.\-]+/).filter(function(w){ return w.length > 3 && !/^(esports?|team|gaming|club|sport)$/i.test(w); })[0] || n; }
 function lpLogos(){
   var l = lflOf(state), want = l ? l.teams.filter(function(t){ return t.lp && !t.logo; }) : [];
   if (!want.length || lpBusy || readOnly) return;
   lpBusy = true;
-  var API = "https://lol.fandom.com/api.php?format=json&origin=*&", names = want.map(function(t){ return t.lp; });
-  fetch(API + "action=cargoquery&tables=Teams&fields=Name,Image&limit=20&where=" + encodeURIComponent("Name IN (" + names.map(function(n){ return "'" + n.replace(/'/g, "\\'") + "'"; }).join(",") + ")"))
-    .then(function(r){ return r.json(); }).then(function(j){
-      var img = {}; (j.cargoquery || []).forEach(function(x){ x = x.title; if (x.Image) img[x.Name] = x.Image; });
-      var files = names.map(function(n){ return "File:" + (img[n] || n + "logo square.png"); });
-      return fetch(API + "action=query&prop=imageinfo&iiprop=url&iiurlwidth=96&titles=" + encodeURIComponent(files.join("|"))).then(function(r){ return r.json(); }).then(function(k){
-        var url = {}, norm = {};
-        ((k.query && k.query.normalized) || []).forEach(function(x){ norm[x.to] = x.from; });
-        Object.keys((k.query && k.query.pages) || {}).forEach(function(id){ var pg = k.query.pages[id], ii = pg.imageinfo && pg.imageinfo[0]; if (ii) url[norm[pg.title] || pg.title] = ii.thumburl || ii.url; });
-        return Promise.all(want.map(function(t, i){ var u = url[files[i]]; return u ? toWebp(u).then(function(r){ return [t, r]; }, function(){ return null; }) : null; }));
+  var API = "https://lol.fandom.com/api.php?format=json&origin=*&", q = function(x){ return "'%" + x.replace(/'/g, "") + "%'"; };
+  var get = function(u){ return fetch(API + u).then(function(r){ return r.json(); }).then(function(j){ if (j.error) throw j.error; return j; }); };
+  get("action=cargoquery&tables=Teams&fields=Name,Image&limit=50&where=" + encodeURIComponent(want.map(function(t){ return "Name LIKE " + q(lpWord(t.lp)); }).join(" OR ")))
+    .then(function(j){
+      var rows = (j.cargoquery || []).map(function(x){ return x.title; });
+      /* every file the logo may be in, best first: the team's own image, then the usual names */
+      var cand = want.map(function(t){
+        var lw = lpWord(t.lp).toLowerCase(), r = rows.filter(function(x){ return x.Name.toLowerCase() === t.lp.toLowerCase(); })[0] || rows.filter(function(x){ return x.Name.toLowerCase().indexOf(lw) >= 0; })[0];
+        var names = [t.lp]; if (r && names.indexOf(r.Name) < 0) names.unshift(r.Name);
+        var f = []; if (r && r.Image) f.push(r.Image);
+        names.forEach(function(n){ ["logo square.png", "logo profile.png", "logo std.png"].forEach(function(sfx){ f.push(n + sfx); }); });
+        return f.map(function(x){ return "File:" + x; });
+      });
+      var all = []; cand.forEach(function(c){ c.forEach(function(f){ if (all.indexOf(f) < 0) all.push(f); }); });
+      return get("action=query&prop=imageinfo&iiprop=url&iiurlwidth=96&titles=" + encodeURIComponent(all.join("|"))).then(function(k){
+        var url = {}, norm = {}, key = function(x){ return String(x).replace(/_/g, " ").toLowerCase(); };
+        ((k.query && k.query.normalized) || []).forEach(function(x){ norm[key(x.to)] = x.from; });
+        Object.keys((k.query && k.query.pages) || {}).forEach(function(id){ var pg = k.query.pages[id], ii = pg.imageinfo && pg.imageinfo[0];
+          if (ii) { url[key(pg.title)] = ii.thumburl || ii.url; if (norm[key(pg.title)]) url[key(norm[key(pg.title)])] = ii.thumburl || ii.url; } });
+        return Promise.all(want.map(function(t, i){
+          var u = cand[i].map(function(f){ return url[key(f)]; }).filter(Boolean)[0];
+          return u ? toWebp(u).then(function(r){ return [t, r]; }, function(){ return null; }) : null; }));
       });
     }).then(function(res){
       lpBusy = false;
