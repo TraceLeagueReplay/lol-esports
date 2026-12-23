@@ -281,6 +281,13 @@ dialog::backdrop{background:rgba(8,11,18,.55)}
 .seg button[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
 .logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:190px;overflow:auto;padding:2px}
 .logos{grid-auto-rows:auto;align-items:start}
+.row.dragging > *{opacity:.4}
+.row.drop-before > *{box-shadow:inset 0 3px 0 var(--accent,#c9a45c)}
+.row.drop-after > *{box-shadow:inset 0 -3px 0 var(--accent,#c9a45c)}
+.teamcell[draggable="true"]{cursor:grab}
+.dkrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dkprev{width:46px;height:46px;border-radius:10px;background:#0b0f16;border:1px solid var(--line-2);display:grid;place-items:center;flex:none}
+.dkprev img{max-width:34px;max-height:34px;object-fit:contain}
 .logos button{aspect-ratio:1;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;display:grid;place-items:center;padding:0;position:relative;overflow:hidden;min-width:0}
 /* every logo is boxed inside its square tile, whatever its shape (tall DNS, wide wordmarks…) */
 .logos button img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);max-width:none;max-height:none;object-fit:contain}
@@ -749,7 +756,7 @@ function findTeam(id, pref){
 }
 function logoSrc(t){ if (!t || !t.logo) return ""; if (/^(\/_blob\/|data:|https?:)/.test(t.logo)) return t.logo; return LOGOS[t.logo] || ""; }
 /* Optional dark-theme variant: an imported one (t.logoDark) or the built-in "<key>@dark". */
-function darkSrc(t){ if (!t) return ""; if (t.logoDark) return t.logoDark; return (t.logo && LOGOS[t.logo + "@dark"]) || ""; }
+function darkSrc(t){ if (!t || t.noDark) return ""; if (t.logoDark) return t.logoDark; return (t.logo && LOGOS[t.logo + "@dark"]) || ""; }
 function initials(t){ var s = (t && (t.id||t.name)) || "?"; return s.replace(/[^A-Za-z0-9]/g,"").slice(0,4).toUpperCase(); }
 function tileHTML(src, alt){ return '<img src="'+esc(src)+'" alt="'+esc(alt||"")+'">'; }
 /* A team with a dark-theme logo shows the light file in light theme and the dark file in dark theme. */
@@ -994,7 +1001,7 @@ function renderRosters(){
       if (thit) hits++;
       var any = !q || thit || cells.indexOf(" hit\"") > -1;
       var badge = (t.mark === "new" ? '<b class="badge new">'+esc(lbl("newTag"))+'</b>' : t.mark === "replaced" ? '<b class="badge replaced">'+esc(lbl("repTag"))+'</b>' : "") + (t.intl ? '<b class="badge intl">Inter</b>' : "");
-      rows += '<div class="row'+(any?"":" dim")+(t.intl ? " qual" : "")+'"><button class="teamcell" data-act="team" data-l="'+esc(l.id)+'" data-t="'+esc(t.id)+'" title="Modifier l\'équipe"><span class="logo">'+logoHTML(t)+'</span><span class="tinfo"><span class="tname">'+esc(t.name)+'</span><span class="tmeta">'+esc(t.id)+badge+'</span></span></button>'+cells+'</div>';
+      rows += '<div class="row'+(any?"":" dim")+(t.intl ? " qual" : "")+'"><button class="teamcell" data-act="team" data-l="'+esc(l.id)+'" data-t="'+esc(t.id)+'"'+(readOnly ? "" : ' draggable="true"')+' title="Modifier l\'équipe (ou glisse-la pour la déplacer)"><span class="logo">'+logoHTML(t)+'</span><span class="tinfo"><span class="tname">'+esc(t.name)+'</span><span class="tmeta">'+esc(t.id)+badge+'</span></span></button>'+cells+'</div>';
     });
     if (q && !hits) return;
     shown++;
@@ -1355,12 +1362,26 @@ function editTeam(lid, tid){
   openDlg(isNew ? "Nouvelle équipe · " + l.name : t.name,
     '<div class="two"><div class="field"><label for="f-name">Nom</label><input id="f-name" value="'+esc(t.name)+'" placeholder="Team Liquid" required></div><div class="field"><label for="f-id">Abréviation</label><input id="f-id" value="'+esc(t.id)+'" placeholder="TL" maxlength="6"></div></div>' +
     '<div class="field"><span class="lbl">Logo</span>'+logoPicker(t.logo)+'</div>' +
+    '<div class="field"><span class="lbl">Thème sombre</span><div class="dkrow">'+segHTML("d", [["1","Version claire"],["","Logo tel quel"]], darkSrc(t) ? "1" : "")+'<span class="dkprev" id="f-dkp" title="Rendu en thème sombre"></span></div>' +
+      '<p class="hint">« Version claire » rend blanches les parties noires du logo, pour qu\'il se voie sur fond sombre.</p></div>' +
     '<div class="field"><span class="lbl">Marqueur</span>'+segHTML("m", markList(), t.mark||"")+'</div>' +
     '<div class="field"><span class="lbl">International</span>'+segHTML("q", [["1","Qualifiée à l'international"],["","Non qualifiée"]], t.intl ? "1" : "")+'</div>' +
     (isNew ? "" : '<div class="two"><div class="field"><label for="f-lg">Ligue</label><select id="f-lg">'+state.leagues.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===lid?" selected":"")+'>'+esc(x.name)+'</option>'; }).join("")+'</select></div><div class="field"><span class="lbl">Position</span><div class="seg"><button type="button" id="f-up1"'+(idx<=0?" disabled":"")+'>↑ Monter</button><button type="button" id="f-dn1"'+(idx>=l.teams.length-1?" disabled":"")+'>↓ Descendre</button></div></div></div>'),
     footer(isNew ? "Ajouter" : "Valider", isNew ? "" : '<button type="button" class="btn danger" id="f-del">Supprimer</button>'),
     function(f){
       var seg = bindSeg(f), logo = bindLogoPicker(t.logo);
+      /* the dark-theme look, previewed as soon as the logo or the choice changes */
+      var dk = {v: darkSrc(t), p: null, n: 0}, prev = $("#f-dkp");
+      function upDark(){
+        var want = seg.d === "1", v = logo.v, n = ++dk.n, src = logoSrc({logo: v});
+        var done = function(d){ if (n !== dk.n) return; dk.v = d; dk.p = null; prev.innerHTML = (d || src) ? tileHTML(d || src) : ""; };
+        if (!want || !src) { done(""); return; }
+        if (LOGOS[v + "@dark"]) { done(LOGOS[v + "@dark"]); return; }
+        if (v === t.logo && t.logoDark) { done(t.logoDark); return; }
+        dk.p = loadImg(src).then(function(im){ return logoPair(im, true).dark; }).then(done, function(){ done(""); });
+      }
+      f.addEventListener("click", function(e){ if (e.target.closest('[data-seg="d"], #f-logos')) setTimeout(upDark, 0); });
+      upDark();
       function move(d){ var a = l.teams, i = a.indexOf(t); a.splice(i,1); a.splice(i+d,0,t); dlg.close(); changed(); }
       if (!isNew) {
         $("#f-up1").onclick = function(){ move(-1); };
@@ -1374,7 +1395,9 @@ function editTeam(lid, tid){
         e.preventDefault();
         var name = $("#f-name").value.trim(); if (!name) { $("#f-name").focus(); return; }
         var id = ($("#f-id").value.trim() || name.replace(/[^A-Za-z0-9]/g,"").slice(0,4)).toUpperCase();
-        if (logo.v !== t.logo) delete t.logoDark;
+        if (dk.p) { dk.p.then(function(){ f.onsubmit(e); }); return; }
+        if (seg.d === "1") { delete t.noDark; if (dk.v && dk.v !== LOGOS[logo.v + "@dark"]) t.logoDark = dk.v; else delete t.logoDark; }
+        else { delete t.logoDark; t.noDark = true; }
         t.name = name; t.id = id; t.logo = logo.v; t.mark = seg.m || "";
         if (seg.q) t.intl = true; else delete t.intl;
         if (isNew) { t.uid = uid("t"); ROLES.forEach(function(r){ t.roster[r[0]] = {n:"",s:""}; }); l.teams.push(t); }
@@ -1553,7 +1576,7 @@ function playerTeam(e, role, tl){
 }
 /* "Figer les équipes": each player keeps the team (logo) they had when the tier list was frozen, even after a transfer.
    Stored in the cell itself (e.tm = {id, name, logo, logoDark}), so nothing changes in the database layout. */
-function teamSnap(t){ var o = {id:t.id || t.name || "", name:t.name || t.id || ""}; if (t.logo) o.logo = t.logo; if (t.logoDark) o.logoDark = t.logoDark; return o; }
+function teamSnap(t){ var o = {id:t.id || t.name || "", name:t.name || t.id || ""}; if (t.logo) o.logo = t.logo; if (t.logoDark) o.logoDark = t.logoDark; if (t.noDark) o.noDark = true; return o; }
 function tlLocked(tl){ return !!tl && tl.people.some(function(p){ return ROLES.some(function(r){ return (p.cols[r[0]] || []).some(function(e){ return e.tm; }); }); }); }
 function lockTL(tl, teamFor){
   var n = 0;
@@ -2015,6 +2038,38 @@ function editTL(isNew){
       };
     });
 }
+/* ---------- Rosters: drag a team over another one to move it (its whole row, players included) ---------- */
+var tDrag = null;
+function tdClear(){ document.querySelectorAll(".row.dragging,.row.drop-before,.row.drop-after").forEach(function(x){ x.classList.remove("dragging", "drop-before", "drop-after"); }); }
+function tdTarget(e){
+  var row = e.target.closest && e.target.closest(".row"), c = row && row.querySelector(".teamcell");
+  if (!c || !tDrag || c.dataset.l !== tDrag.l) return null;
+  var r = c.getBoundingClientRect(); return {row: row, t: c.dataset.t, after: e.clientY > r.top + r.height / 2};
+}
+document.addEventListener("dragstart", function(e){
+  var c = e.target.closest && e.target.closest(".teamcell"); if (!c || readOnly) return;
+  if (saving) { e.preventDefault(); return; }
+  tDrag = {l: c.dataset.l, t: c.dataset.t}; drag = {team: 1};
+  c.closest(".row").classList.add("dragging");
+  try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.dataset.t); } catch(_){}
+});
+document.addEventListener("dragover", function(e){
+  var d = tdTarget(e); if (!d) return;
+  e.preventDefault(); try { e.dataTransfer.dropEffect = "move"; } catch(_){}
+  document.querySelectorAll(".row.drop-before,.row.drop-after").forEach(function(x){ if (x !== d.row) x.classList.remove("drop-before", "drop-after"); });
+  d.row.classList.toggle("drop-before", !d.after); d.row.classList.toggle("drop-after", d.after);
+});
+document.addEventListener("drop", function(e){
+  var d = tdTarget(e); if (!d) return;
+  e.preventDefault();
+  var l = league(tDrag.l), a = l.teams, from = -1, to = -1;
+  a.forEach(function(x, i){ if (x.id === tDrag.t) from = i; if (x.id === d.t) to = i; });
+  tDrag = null; drag = null; tdClear();
+  if (from < 0 || to < 0 || from === to) { render(); return; }
+  var it = a.splice(from, 1)[0]; if (from < to) to--; a.splice(d.after ? to + 1 : to, 0, it);
+  changed();
+});
+document.addEventListener("dragend", function(){ if (!tDrag) return; tDrag = null; drag = null; tdClear(); });
 document.addEventListener("dragstart", function(e){
   var b = e.target.closest && e.target.closest(".tc"); if (!b || readOnly) return;
   if (saving) { e.preventDefault(); return; }
@@ -2349,13 +2404,14 @@ function toWebp(u){
   return fetch(u, {referrerPolicy: "no-referrer"}).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(createImageBitmap).then(logoPair);
 }
 /* the logo as kept in the data, and a copy for the dark theme when it is largely black (Lille, PCS…): its black parts turn white */
-function logoPair(bm){
+function loadImg(src){ return new Promise(function(ok, ko){ var im = new Image(); im.crossOrigin = "anonymous"; im.referrerPolicy = "no-referrer"; im.onload = function(){ ok(im); }; im.onerror = ko; im.src = src; }); }
+function logoPair(bm, force){
   var c = document.createElement("canvas"), k = Math.min(96 / bm.width, 96 / bm.height, 1); c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
   var x = c.getContext("2d"), url = function(){ var u = c.toDataURL("image/webp", 0.9); return u.indexOf("data:image/webp") === 0 ? u : c.toDataURL("image/png"); };
   x.drawImage(bm, 0, 0, c.width, c.height);
   var light = url(), d = x.getImageData(0, 0, c.width, c.height), n = 0, dk = 0, lum = function(i){ return d.data[i] * .3 + d.data[i + 1] * .59 + d.data[i + 2] * .11; };
   for (var i = 0; i < d.data.length; i += 4) if (d.data[i + 3] > 128) { n++; if (lum(i) < 50) dk++; }
-  if (!n || dk / n < .15) return {light: light, dark: ""};
+  if (!n || (!force && dk / n < .15)) return {light: light, dark: ""};
   for (i = 0; i < d.data.length; i += 4) if (lum(i) < 50) d.data[i] = d.data[i + 1] = d.data[i + 2] = 255;
   x.putImageData(d, 0, 0);
   return {light: light, dark: url()};
