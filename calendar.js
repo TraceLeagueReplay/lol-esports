@@ -96,8 +96,10 @@ function cargo(p, ttl){
   var hit = (lsGet("cal.c") || {})[qs];
   if (hit && Date.now() - hit.t < ttl * 60000) return Promise.resolve(hit.d);
   if (hit) {
-    /* old answer: show it now, get the new one behind the scenes and redraw when it comes */
-    if (!bg[qs]) { bg[qs] = 1; fetchFresh(qs, ttl).then(function(d){ delete bg[qs]; if (JSON.stringify(d) !== JSON.stringify(hit.d)) { clearTimeout(bgT); bgT = setTimeout(reload, 300); } }, function(){ delete bg[qs]; }); }
+    /* old answer: show it now, get the new one behind the scenes and redraw when it comes.
+       Compared with the answer as it was read here (the page adds things to it afterwards, groups…: comparing with that redrew the page forever) */
+    var was = JSON.stringify(hit.d);
+    if (!bg[qs]) { bg[qs] = 1; fetchFresh(qs, ttl).then(function(d){ delete bg[qs]; if (JSON.stringify(d) !== was) { clearTimeout(bgT); bgT = setTimeout(reload, 300); } }, function(){ delete bg[qs]; }); }
     return Promise.resolve(hit.d);
   }
   return fetchFresh(qs, ttl);
@@ -147,7 +149,8 @@ function seasonOf(op){
 function getStandings(op){
   if (data.standings[op]) return Promise.resolve(data.standings[op]);
   return load(cargo({tables: "Standings", fields: "Team,Place,WinSeries,LossSeries,WinGames,LossGames,Streak,StreakDirection",
-    where: "OverviewPage=" + sq(op), order_by: "Place", limit: "60"}, ttlFor(op, 10))).then(function(rows){
+    where: "OverviewPage=" + sq(op), order_by: "Place,Team", limit: "60"}, ttlFor(op, 10))).then(function(rows){
+      rows = rows.map(function(r){ return Object.assign({}, r); });
       rows.sort(function(a, b){ return (+a.Place || 99) - (+b.Place || 99); });
       /* the same place twice: the stage is played in groups (LCK Legend / Rise…): ask which team is in which group */
       var seen = {}, dup = rows.some(function(r){ if (seen[r.Place]) return true; seen[r.Place] = 1; return false; });
