@@ -183,16 +183,28 @@ function getTeams(names){
   want = want.filter(function(n){ var sh = ""; try { sh = A && A.teamShort ? A.teamShort(n) : ""; } catch(x){} if (sh) { data.teams[n] = {s: sh, img: "", t: Date.now(), site: 1}; return false; } return true; });
   if (!want.length) return Promise.resolve();
   var noUrl = [];
-  want.forEach(function(n){ if (cache[n] && Date.now() - cache[n].t < 7 * 86400000) { data.teams[n] = cache[n]; if (cache[n].img && !cache[n].url) noUrl.push(n); } else miss.push(n); });
+  /* (a team kept as « unknown » before the second try below is asked again: v 2) */
+  want.forEach(function(n){ if (cache[n] && Date.now() - cache[n].t < 7 * 86400000 && (cache[n].s || cache[n].v === 2)) { data.teams[n] = cache[n]; if (cache[n].img && !cache[n].url) noUrl.push(n); } else miss.push(n); });
   if (!miss.length) return noUrl.length ? getLogos(noUrl) : Promise.resolve();
   var parts = []; for (var i = 0; i < miss.length; i += 40) parts.push(miss.slice(i, i + 40));
   return Promise.all(parts.map(function(p){ return cargo({tables: "Teams", fields: "Name,Short,Image", where: "Name IN (" + p.map(sq).join(",") + ")", limit: "60"}, 1440); }))
     .then(function(rs){
       cache = lsGet("cal.teams") || {};
-      miss.forEach(function(n){ data.teams[n] = cache[n] = {s: "", img: "", t: Date.now()}; });
+      miss.forEach(function(n){ data.teams[n] = cache[n] = {s: "", img: "", t: Date.now(), v: 2}; });
       rs.forEach(function(rows){ rows.forEach(function(r){ data.teams[r.Name] = cache[r.Name] = {s: r.Short || "", img: r.Image || "", t: Date.now()}; }); });
       lsSet("cal.teams", cache);
-      return getLogos(miss);
+      /* a name the wiki's team list doesn't know, like « Ninjas in Pyjamas.CN » (a team gone since: no more in Rosters either):
+         ask again without its « .CN » / « (…) » ending, and keep the entry whose logo file carries the full name */
+      var alt = {}; miss.forEach(function(n){ var b = n.replace(/\.[A-Za-z]{2,3}$/, "").replace(/\s*\([^)]*\)$/, "").trim(); if (!data.teams[n].s && b && b !== n) (alt[b] = alt[b] || []).push(n); });
+      var keys = Object.keys(alt);
+      var more = keys.length ? cargo({tables: "Teams", fields: "Name,Short,Image", where: "Name IN (" + keys.map(sq).join(",") + ")", limit: "60"}, 1440).then(function(rows){
+        cache = lsGet("cal.teams") || {};
+        keys.forEach(function(b){ var rs2 = rows.filter(function(r){ return r.Name === b; }); if (!rs2.length) return;
+          alt[b].forEach(function(n){ var r = rs2.filter(function(x){ return (x.Image || "").indexOf(n) === 0; })[0] || rs2[0];
+            data.teams[n] = cache[n] = {s: r.Short || "", img: r.Image || "", t: Date.now()}; }); });
+        lsSet("cal.teams", cache);
+      }, function(){}) : Promise.resolve();
+      return more.then(function(){ return getLogos(miss); });
     }).catch(function(){});
 }
 /* the logo files' addresses (64 px), asked to the wiki 50 at a time */
