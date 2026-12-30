@@ -268,7 +268,8 @@ function chips(){
     LEAGUES.map(function(l){ return '<button class="chip" data-cal="lg" data-v="'+l.k+'" aria-pressed="'+(st.lg === l.k)+'">'+label(l)+'</button>'; }).join("") + '</div>';
 }
 function standingsHTML(rows, lg, zs){
-  if (!rows || !rows.length) return "";
+  if (!rows) return "";
+  if (!rows.length) return '<p class="cal-note">'+(en() ? "Teams not announced yet." : "Équipes pas encore annoncées.")+'</p>';
   if (rows.some(function(r){ return r.group; })) {
     var order = [], by = {};
     rows.forEach(function(r){ var k = r.group || ""; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(r); });
