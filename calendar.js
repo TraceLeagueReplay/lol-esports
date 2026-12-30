@@ -150,7 +150,8 @@ function getStandings(op){
   if (data.standings[op]) return Promise.resolve(data.standings[op]);
   return load(cargo({tables: "Standings", fields: "Team,Place,WinSeries,LossSeries,WinGames,LossGames,Streak,StreakDirection",
     where: "OverviewPage=" + sq(op), order_by: "Place,Team", limit: "60"}, ttlFor(op, 10))).then(function(rows){
-      rows = rows.map(function(r){ return Object.assign({}, r); });
+      /* (a place kept for a team not known yet, « TBD », is not a team) */
+      rows = rows.filter(function(r){ return r.Team && !/^TBD$/i.test(r.Team); }).map(function(r){ return Object.assign({}, r); });
       rows.sort(function(a, b){ return (+a.Place || 99) - (+b.Place || 99); });
       /* the same place twice: the stage is played in groups (LCK Legend / Rise…): ask which team is in which group */
       var seen = {}, dup = rows.some(function(r){ if (seen[r.Place]) return true; seen[r.Place] = 1; return false; });
